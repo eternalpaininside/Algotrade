@@ -130,28 +130,25 @@ func NewBinanceConfigMust(
 	pool *postgrepool.ConnectionPool,
 	logger *corelogger.Logger,
 ) marketbinance.Config {
-	query := `
-	SELECT exchange_id
-	FROM algotrade.exchanges
-	WHERE code = $1;
-	`
-
+	query := ` SELECT exchange_id FROM algotrade.exchanges WHERE code = $1; `
 	var exchangeID int64
 	lookupCtx, cancel := context.WithTimeout(
 		ctx,
 		pool.OpTimeout(),
 	)
+	defer cancel()
 	if err := pool.QueryRow(
 		lookupCtx,
 		query,
 		"binance",
-	).Scan(&exchangeID); err != nil {
+	).Scan(
+		&exchangeID,
+	); err != nil {
 		logger.Fatal(
 			"failed to find Binance exchange",
 			zap.Error(err),
 		)
 	}
-	cancel()
 
 	return marketbinance.Config{
 		ExchangeID: exchangeID,
