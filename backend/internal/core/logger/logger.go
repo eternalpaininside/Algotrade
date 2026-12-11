@@ -20,7 +20,7 @@ type Logger struct {
 func FromContext(ctx context.Context) *Logger {
 	log, ok := ctx.Value("logger").(*Logger)
 	if !ok {
-		panic("not found logger in context")
+		panic("get logger from context")
 	}
 
 	return log
@@ -34,7 +34,7 @@ func NewLogger(
 		[]byte(config.Level),
 	); err != nil {
 		return nil, fmt.Errorf(
-			"unmarshal log level: %w",
+		"unmarshal log level: %w",
 			err,
 		)
 	}
@@ -49,7 +49,7 @@ func NewLogger(
 		)
 	}
 
-	timestamp := time.Now().Format(
+timestamp := time.Now().Format(
 		"2006-01-02T15-04-05.000000",
 	)
 	logPath := filepath.Join(
@@ -91,7 +91,7 @@ func NewLogger(
 	)
 
 	logger := zap.New(
-		core,
+ 		core,
 		zap.AddCaller(),
 		zap.AddStacktrace(zapcore.DPanicLevel),
 	)

@@ -1,4 +1,4 @@
-FROM goland:1.27-bookworm
+FROM golang:1.27-bookworm
 
 WORKDIR /app
 

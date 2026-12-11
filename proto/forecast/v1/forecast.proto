@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package forecast.v1;
+
+option go_package = "github.com/eternalpaininside/Algotrade.git/proto/forecast/v1;forecastv1";
+
+message CalculateSMARequest {
+  repeated double prices = 1;
+  uint32 window = 2;
+}
+
+message ForecastPoint {
+  uint32 target_index = 1;
+  double predicted_price = 2;
+}
+
+message CalculateSMAResponse {
+  repeated ForecastPoint predictions = 1;
+}
+
+service ForecastService {
+  rpc CalculateSMA(CalculateSMARequest) returns (CalculateSMAResponse);
+}
+
