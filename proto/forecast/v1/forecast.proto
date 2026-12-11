@@ -4,6 +4,14 @@ package forecast.v1;
 
 option go_package = "github.com/eternalpaininside/Algotrade.git/proto/forecast/v1;forecastv1";
 
+service ForecastService {
+  // Исторический прогноз с известными ценами
+  rpc CalculateSMA(CalculateSMARequest) returns (CalculateSMAResponse);
+
+  // Прогноз после последней известной свечи
+  rpc Forecast(ForecastRequest) returns (ForecastResponse);
+}
+
 message CalculateSMARequest {
   repeated double prices = 1;
   uint32 window = 2;
@@ -18,7 +26,69 @@ message CalculateSMAResponse {
   repeated ForecastPoint predictions = 1;
 }
 
-service ForecastService {
-  rpc CalculateSMA(CalculateSMARequest) returns (CalculateSMAResponse);
+message ForecastRequest {
+  repeated double prices = 1;
+  uint32 horizon = 2;
+
+  oneof strategy {
+    ModelSettings model = 3;
+    IfElseRule rule = 4;
+  }
 }
 
+message ModelSettings {
+  oneof formula {
+    WindowSettings sma = 1;
+    WindowSettings momentum = 2;
+    EmaSettings ema = 3;
+    WindowSettings linear_trend = 4;
+    MixedSettings mixed = 5;
+  }
+}
+
+message WindowSettings {
+  uint32 window = 1;
+}
+
+message EmaSettings {
+  double alpha = 1;
+}
+
+message MixedSettings {
+  uint32 window = 1;
+  double alpha = 2;
+  double momentum_weight = 3;
+  double sma_weight = 4;
+  double ema_weight = 5;
+  double trend_weight = 6;
+}
+
+message IfElseRule {
+  uint32 lookback_steps = 1;
+
+  double decline_threshold_percent = 2;
+
+  ModelSettings if_decline = 3;
+  ModelSettings otherwise = 4;
+}
+
+enum ForecastFormula {
+  FORECAST_FORMULA_UNSPECIFIED = 0;
+  FORECAST_FORMULA_SMA = 1;
+  FORECAST_FORMULA_MOMENTUM = 2;
+  FORECAST_FORMULA_EMA = 3;
+  FORECAST_FORMULA_LINEAR_TREND = 4;
+  FORECAST_FORMULA_MIXED = 5;
+}
+
+message RuleDecision {
+  bool condition_met = 1;
+  double change_percent = 2;
+}
+
+message ForecastResponse {
+  repeated double predicted_prices = 1;
+  ForecastFormula formula_used = 2;
+
+  RuleDecision rule_decision = 3;
+}

@@ -20,13 +20,17 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	ForecastService_CalculateSMA_FullMethodName = "/forecast.v1.ForecastService/CalculateSMA"
+	ForecastService_Forecast_FullMethodName     = "/forecast.v1.ForecastService/Forecast"
 )
 
 // ForecastServiceClient is the client API for ForecastService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ForecastServiceClient interface {
+	// Исторический прогноз с известными ценами
 	CalculateSMA(ctx context.Context, in *CalculateSMARequest, opts ...grpc.CallOption) (*CalculateSMAResponse, error)
+	// Прогноз после последней известной свечи
+	Forecast(ctx context.Context, in *ForecastRequest, opts ...grpc.CallOption) (*ForecastResponse, error)
 }
 
 type forecastServiceClient struct {
@@ -47,11 +51,24 @@ func (c *forecastServiceClient) CalculateSMA(ctx context.Context, in *CalculateS
 	return out, nil
 }
 
+func (c *forecastServiceClient) Forecast(ctx context.Context, in *ForecastRequest, opts ...grpc.CallOption) (*ForecastResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ForecastResponse)
+	err := c.cc.Invoke(ctx, ForecastService_Forecast_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ForecastServiceServer is the server API for ForecastService service.
 // All implementations must embed UnimplementedForecastServiceServer
 // for forward compatibility.
 type ForecastServiceServer interface {
+	// Исторический прогноз с известными ценами
 	CalculateSMA(context.Context, *CalculateSMARequest) (*CalculateSMAResponse, error)
+	// Прогноз после последней известной свечи
+	Forecast(context.Context, *ForecastRequest) (*ForecastResponse, error)
 	mustEmbedUnimplementedForecastServiceServer()
 }
 
@@ -64,6 +81,9 @@ type UnimplementedForecastServiceServer struct{}
 
 func (UnimplementedForecastServiceServer) CalculateSMA(context.Context, *CalculateSMARequest) (*CalculateSMAResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CalculateSMA not implemented")
+}
+func (UnimplementedForecastServiceServer) Forecast(context.Context, *ForecastRequest) (*ForecastResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Forecast not implemented")
 }
 func (UnimplementedForecastServiceServer) mustEmbedUnimplementedForecastServiceServer() {}
 func (UnimplementedForecastServiceServer) testEmbeddedByValue()                         {}
@@ -104,6 +124,24 @@ func _ForecastService_CalculateSMA_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ForecastService_Forecast_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ForecastRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ForecastServiceServer).Forecast(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ForecastService_Forecast_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ForecastServiceServer).Forecast(ctx, req.(*ForecastRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ForecastService_ServiceDesc is the grpc.ServiceDesc for ForecastService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -114,6 +152,10 @@ var ForecastService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CalculateSMA",
 			Handler:    _ForecastService_CalculateSMA_Handler,
+		},
+		{
+			MethodName: "Forecast",
+			Handler:    _ForecastService_Forecast_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
