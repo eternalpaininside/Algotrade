@@ -1,19 +1,54 @@
 #include "forecast.h"
 
-vector<double> Calculate_SMA(const vector<double>& prices, const size_t window) {
+vector<ForecastResult> Calculate_SMA(const vector<double>& prices, const size_t window) {
   if (window == 0 || prices.size() <= window) {
-    return vector<double>{};  // нужно обработать ошибку
+    return vector<ForecastResult>{};  // Г­ГіГ¦Г­Г® Г®ГЎГ°Г ГЎГ®ГІГ ГІГј Г®ГёГЁГЎГЄГі
   }
 
-  vector<double> sma;
-
+  vector<ForecastResult> sma;
   for (size_t i = window; i < prices.size(); ++i) {
     double sum = 0;
     for (size_t j = 1; j <= window; ++j) {
       sum += prices[i - j];
     }
-    sma.push_back(sum / window);
+    double forecast_price = sum / window;
+    sma.push_back({
+      i - 1,
+      i,
+      forecast_price,
+      prices[i],
+      forecast_price - prices[i]
+      });
   }
+  return sma;
+}
+
+vector<double> Forecast_SMA(const vector<double>& prices, const size_t window, const size_t forecast_steps) {
+  if (window == 0 || prices.size() < window || forecast_steps == 0) {
+    return vector<double>{};
+  }
+
+  for (const double price : prices) {
+    if (!std::isfinite(price)) {
+      return vector<double>{};
+    }
+  }
+
+  vector<double> sma;
+  vector<double> working_prices = prices;
+
+  for (size_t step = 0; step < forecast_steps; ++step) {
+    double sum = 0;
+
+    for (size_t j = 1; j <= window; ++j) {
+      sum += working_prices[working_prices.size() - j];
+    }
+
+    const double forecast_price = sum / static_cast<double>(window);
+    sma.push_back(forecast_price);
+    working_prices.push_back(forecast_price);
+  }
+
   return sma;
 }
 
@@ -27,7 +62,7 @@ std::optional<double> Calculate_MAE(const vector<ForecastResult>& results,
       continue;
     }
 
-    total_error += std::abs(results[i].error);
+    total_error += std::abs(results[i].difference);
     ++count;
   }
 
@@ -41,7 +76,7 @@ std::optional<double> Calculate_MAE(const vector<ForecastResult>& results,
 
 vector<ForecastResult> Calculate_Momentum(const vector<double>& prices, const size_t window) {
   if (window < 2 || prices.size() <= window) {
-    return vector<ForecastResult>{};  // нужно обработать ошибку
+    return vector<ForecastResult>{};  // Г­ГіГ¦Г­Г® Г®ГЎГ°Г ГЎГ®ГІГ ГІГј Г®ГёГЁГЎГЄГі
   }
 
   vector<ForecastResult> results;
@@ -52,6 +87,7 @@ vector<ForecastResult> Calculate_Momentum(const vector<double>& prices, const si
       change += prices[j] - prices[j - 1];
     }
     results.push_back({
+        i -1 ,
         i,
         prices[i - 1] + change / (window - 1),
         prices[i],
@@ -61,25 +97,38 @@ vector<ForecastResult> Calculate_Momentum(const vector<double>& prices, const si
   return results;
 }
 
-vector<double> Calculate_EMA(const vector<double>& prices, const double alpha) {
+vector<ForecastResult> Calculate_EMA(const vector<double>& prices,
+                                     const double alpha) {
   if (prices.empty() || alpha <= 0 || alpha > 1) {
-    return vector<double>{};  // нужно обработать ошибку
+    return vector<ForecastResult>{};
   }
-  vector<double> ema{ prices[0] };
+
+  vector<ForecastResult> ema;
+  double previous_ema = prices[0];
+
   for (size_t i = 1; i < prices.size(); ++i) {
-    double forecast = ema[i - 1];
-    double error = forecast - prices[i];
-    ema.push_back(alpha * prices[i] + (1 - alpha) * ema[i - 1]);
+    const double forecast = previous_ema;
+    const double error = forecast - prices[i];
+
+    ema.push_back({
+        i - 1,       // ГЇГ®Г±Г«ГҐГ¤Г­ГїГї ГЁГ§ГўГҐГ±ГІГ­Г Гї Г¶ГҐГ­Г 
+        i,           // Г¶ГҐГ«Гј ГЇГ°Г®ГЈГ­Г®Г§Г 
+        forecast,
+        prices[i],
+        error
+      });
+
+    previous_ema = alpha * prices[i] + (1 - alpha) * previous_ema;
   }
   return ema;
 }
 
-vector<double> Calculate_linear_trend(const vector<double>& prices, const size_t window) {
+vector<ForecastResult> Calculate_linear_trend(const vector<double>& prices, const size_t window) {
   if (window < 2 || prices.size() <= window) {
-    return vector<double>{};  // нужно обработать ошибку
+    return vector<ForecastResult>{};  // Г­ГіГ¦Г­Г® Г®ГЎГ°Г ГЎГ®ГІГ ГІГј Г®ГёГЁГЎГЄГі
   }
 
-  vector<double> linear_trend;
+  vector<ForecastResult> linear_trend;
 
   for (size_t i = window; i < prices.size(); ++i) {
     double meanX = 0;
@@ -105,8 +154,14 @@ vector<double> Calculate_linear_trend(const vector<double>& prices, const size_t
 
     const double k = numerator / denominator;
     const double b = meanY - k * meanX;
-
-    linear_trend.push_back(k * static_cast<double>(i) + b);
+    double forecast_price = k * static_cast<double>(i) + b;
+    linear_trend.push_back({
+      i - 1,
+      i, 
+      forecast_price,
+      prices[i],
+      forecast_price - prices[i]
+      });
   }
   return linear_trend;
 }
@@ -117,7 +172,7 @@ vector<ForecastResult> Calculate_mixed(
   const double alpha,
   const vector<double>& coefficients) {
 
-  // Порядок коэффициентов: Momentum, SMA, EMA, Trend.
+  // ГЏГ®Г°ГїГ¤Г®ГЄ ГЄГ®ГЅГґГґГЁГ¶ГЁГҐГ­ГІГ®Гў: Momentum, SMA, EMA, Trend.
   if (window < 2 ||
     prices.size() <= window ||
     coefficients.size() != 4 ||
@@ -146,13 +201,13 @@ vector<ForecastResult> Calculate_mixed(
   const vector<ForecastResult> momentum_results =
     Calculate_Momentum(prices, window);
 
-  const vector<double> sma_predictions =
+  const vector<ForecastResult> sma_predictions =
     Calculate_SMA(prices, window);
 
-  const vector<double> ema_predictions =
+  const vector<ForecastResult> ema_predictions =
     Calculate_EMA(prices, alpha);
 
-  const vector<double> trend_predictions =
+  const vector<ForecastResult> trend_predictions =
     Calculate_linear_trend(prices, window);
 
   vector<ForecastResult> mixed_results;
@@ -160,11 +215,12 @@ vector<ForecastResult> Calculate_mixed(
   for (size_t i = window; i < prices.size(); ++i) {
     const double mixed_price =
       coefficients[0] * momentum_results[i - window].predicted_price +
-      coefficients[1] * sma_predictions[i - window] +
-      coefficients[2] * ema_predictions[i - 1] +
-      coefficients[3] * trend_predictions[i - window];
+      coefficients[1] * sma_predictions[i - window].predicted_price +
+      coefficients[2] * ema_predictions[i - 1].predicted_price +
+      coefficients[3] * trend_predictions[i - window].predicted_price;
 
     mixed_results.push_back({
+        i - 1,
         i,
         mixed_price,
         prices[i],
