@@ -7,7 +7,7 @@ import (
 	"net/http"
 
 	corelogger "github.com/eternalpaininside/Algotrade.git/backend/internal/core/logger"
-	"github.com/eternalpaininside/Algotrade.git/backend/internal/core/transport/http/middleware"
+	coremiddleware "github.com/eternalpaininside/Algotrade.git/backend/internal/core/transport/http/middleware"
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/zap"
 )
