@@ -21,6 +21,64 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type ForecastFormula int32
+
+const (
+	ForecastFormula_FORECAST_FORMULA_UNSPECIFIED  ForecastFormula = 0
+	ForecastFormula_FORECAST_FORMULA_SMA          ForecastFormula = 1
+	ForecastFormula_FORECAST_FORMULA_MOMENTUM     ForecastFormula = 2
+	ForecastFormula_FORECAST_FORMULA_EMA          ForecastFormula = 3
+	ForecastFormula_FORECAST_FORMULA_LINEAR_TREND ForecastFormula = 4
+	ForecastFormula_FORECAST_FORMULA_MIXED        ForecastFormula = 5
+)
+
+// Enum value maps for ForecastFormula.
+var (
+	ForecastFormula_name = map[int32]string{
+		0: "FORECAST_FORMULA_UNSPECIFIED",
+		1: "FORECAST_FORMULA_SMA",
+		2: "FORECAST_FORMULA_MOMENTUM",
+		3: "FORECAST_FORMULA_EMA",
+		4: "FORECAST_FORMULA_LINEAR_TREND",
+		5: "FORECAST_FORMULA_MIXED",
+	}
+	ForecastFormula_value = map[string]int32{
+		"FORECAST_FORMULA_UNSPECIFIED":  0,
+		"FORECAST_FORMULA_SMA":          1,
+		"FORECAST_FORMULA_MOMENTUM":     2,
+		"FORECAST_FORMULA_EMA":          3,
+		"FORECAST_FORMULA_LINEAR_TREND": 4,
+		"FORECAST_FORMULA_MIXED":        5,
+	}
+)
+
+func (x ForecastFormula) Enum() *ForecastFormula {
+	p := new(ForecastFormula)
+	*p = x
+	return p
+}
+
+func (x ForecastFormula) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ForecastFormula) Descriptor() protoreflect.EnumDescriptor {
+	return file_proto_forecast_v1_forecast_proto_enumTypes[0].Descriptor()
+}
+
+func (ForecastFormula) Type() protoreflect.EnumType {
+	return &file_proto_forecast_v1_forecast_proto_enumTypes[0]
+}
+
+func (x ForecastFormula) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ForecastFormula.Descriptor instead.
+func (ForecastFormula) EnumDescriptor() ([]byte, []int) {
+	return file_proto_forecast_v1_forecast_proto_rawDescGZIP(), []int{0}
+}
+
 type CalculateSMARequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Prices        []float64              `protobuf:"fixed64,1,rep,packed,name=prices,proto3" json:"prices,omitempty"`
@@ -169,6 +227,586 @@ func (x *CalculateSMAResponse) GetPredictions() []*ForecastPoint {
 	return nil
 }
 
+type ForecastRequest struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Prices  []float64              `protobuf:"fixed64,1,rep,packed,name=prices,proto3" json:"prices,omitempty"`
+	Horizon uint32                 `protobuf:"varint,2,opt,name=horizon,proto3" json:"horizon,omitempty"`
+	// Types that are valid to be assigned to Strategy:
+	//
+	//	*ForecastRequest_Model
+	//	*ForecastRequest_Rule
+	Strategy      isForecastRequest_Strategy `protobuf_oneof:"strategy"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ForecastRequest) Reset() {
+	*x = ForecastRequest{}
+	mi := &file_proto_forecast_v1_forecast_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ForecastRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ForecastRequest) ProtoMessage() {}
+
+func (x *ForecastRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_forecast_v1_forecast_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ForecastRequest.ProtoReflect.Descriptor instead.
+func (*ForecastRequest) Descriptor() ([]byte, []int) {
+	return file_proto_forecast_v1_forecast_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ForecastRequest) GetPrices() []float64 {
+	if x != nil {
+		return x.Prices
+	}
+	return nil
+}
+
+func (x *ForecastRequest) GetHorizon() uint32 {
+	if x != nil {
+		return x.Horizon
+	}
+	return 0
+}
+
+func (x *ForecastRequest) GetStrategy() isForecastRequest_Strategy {
+	if x != nil {
+		return x.Strategy
+	}
+	return nil
+}
+
+func (x *ForecastRequest) GetModel() *ModelSettings {
+	if x != nil {
+		if x, ok := x.Strategy.(*ForecastRequest_Model); ok {
+			return x.Model
+		}
+	}
+	return nil
+}
+
+func (x *ForecastRequest) GetRule() *IfElseRule {
+	if x != nil {
+		if x, ok := x.Strategy.(*ForecastRequest_Rule); ok {
+			return x.Rule
+		}
+	}
+	return nil
+}
+
+type isForecastRequest_Strategy interface {
+	isForecastRequest_Strategy()
+}
+
+type ForecastRequest_Model struct {
+	Model *ModelSettings `protobuf:"bytes,3,opt,name=model,proto3,oneof"`
+}
+
+type ForecastRequest_Rule struct {
+	Rule *IfElseRule `protobuf:"bytes,4,opt,name=rule,proto3,oneof"`
+}
+
+func (*ForecastRequest_Model) isForecastRequest_Strategy() {}
+
+func (*ForecastRequest_Rule) isForecastRequest_Strategy() {}
+
+type ModelSettings struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Formula:
+	//
+	//	*ModelSettings_Sma
+	//	*ModelSettings_Momentum
+	//	*ModelSettings_Ema
+	//	*ModelSettings_LinearTrend
+	//	*ModelSettings_Mixed
+	Formula       isModelSettings_Formula `protobuf_oneof:"formula"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ModelSettings) Reset() {
+	*x = ModelSettings{}
+	mi := &file_proto_forecast_v1_forecast_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModelSettings) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModelSettings) ProtoMessage() {}
+
+func (x *ModelSettings) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_forecast_v1_forecast_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ModelSettings.ProtoReflect.Descriptor instead.
+func (*ModelSettings) Descriptor() ([]byte, []int) {
+	return file_proto_forecast_v1_forecast_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *ModelSettings) GetFormula() isModelSettings_Formula {
+	if x != nil {
+		return x.Formula
+	}
+	return nil
+}
+
+func (x *ModelSettings) GetSma() *WindowSettings {
+	if x != nil {
+		if x, ok := x.Formula.(*ModelSettings_Sma); ok {
+			return x.Sma
+		}
+	}
+	return nil
+}
+
+func (x *ModelSettings) GetMomentum() *WindowSettings {
+	if x != nil {
+		if x, ok := x.Formula.(*ModelSettings_Momentum); ok {
+			return x.Momentum
+		}
+	}
+	return nil
+}
+
+func (x *ModelSettings) GetEma() *EmaSettings {
+	if x != nil {
+		if x, ok := x.Formula.(*ModelSettings_Ema); ok {
+			return x.Ema
+		}
+	}
+	return nil
+}
+
+func (x *ModelSettings) GetLinearTrend() *WindowSettings {
+	if x != nil {
+		if x, ok := x.Formula.(*ModelSettings_LinearTrend); ok {
+			return x.LinearTrend
+		}
+	}
+	return nil
+}
+
+func (x *ModelSettings) GetMixed() *MixedSettings {
+	if x != nil {
+		if x, ok := x.Formula.(*ModelSettings_Mixed); ok {
+			return x.Mixed
+		}
+	}
+	return nil
+}
+
+type isModelSettings_Formula interface {
+	isModelSettings_Formula()
+}
+
+type ModelSettings_Sma struct {
+	Sma *WindowSettings `protobuf:"bytes,1,opt,name=sma,proto3,oneof"`
+}
+
+type ModelSettings_Momentum struct {
+	Momentum *WindowSettings `protobuf:"bytes,2,opt,name=momentum,proto3,oneof"`
+}
+
+type ModelSettings_Ema struct {
+	Ema *EmaSettings `protobuf:"bytes,3,opt,name=ema,proto3,oneof"`
+}
+
+type ModelSettings_LinearTrend struct {
+	LinearTrend *WindowSettings `protobuf:"bytes,4,opt,name=linear_trend,json=linearTrend,proto3,oneof"`
+}
+
+type ModelSettings_Mixed struct {
+	Mixed *MixedSettings `protobuf:"bytes,5,opt,name=mixed,proto3,oneof"`
+}
+
+func (*ModelSettings_Sma) isModelSettings_Formula() {}
+
+func (*ModelSettings_Momentum) isModelSettings_Formula() {}
+
+func (*ModelSettings_Ema) isModelSettings_Formula() {}
+
+func (*ModelSettings_LinearTrend) isModelSettings_Formula() {}
+
+func (*ModelSettings_Mixed) isModelSettings_Formula() {}
+
+type WindowSettings struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Window        uint32                 `protobuf:"varint,1,opt,name=window,proto3" json:"window,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WindowSettings) Reset() {
+	*x = WindowSettings{}
+	mi := &file_proto_forecast_v1_forecast_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WindowSettings) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WindowSettings) ProtoMessage() {}
+
+func (x *WindowSettings) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_forecast_v1_forecast_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WindowSettings.ProtoReflect.Descriptor instead.
+func (*WindowSettings) Descriptor() ([]byte, []int) {
+	return file_proto_forecast_v1_forecast_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *WindowSettings) GetWindow() uint32 {
+	if x != nil {
+		return x.Window
+	}
+	return 0
+}
+
+type EmaSettings struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Alpha         float64                `protobuf:"fixed64,1,opt,name=alpha,proto3" json:"alpha,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EmaSettings) Reset() {
+	*x = EmaSettings{}
+	mi := &file_proto_forecast_v1_forecast_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EmaSettings) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EmaSettings) ProtoMessage() {}
+
+func (x *EmaSettings) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_forecast_v1_forecast_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EmaSettings.ProtoReflect.Descriptor instead.
+func (*EmaSettings) Descriptor() ([]byte, []int) {
+	return file_proto_forecast_v1_forecast_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *EmaSettings) GetAlpha() float64 {
+	if x != nil {
+		return x.Alpha
+	}
+	return 0
+}
+
+type MixedSettings struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Window         uint32                 `protobuf:"varint,1,opt,name=window,proto3" json:"window,omitempty"`
+	Alpha          float64                `protobuf:"fixed64,2,opt,name=alpha,proto3" json:"alpha,omitempty"`
+	MomentumWeight float64                `protobuf:"fixed64,3,opt,name=momentum_weight,json=momentumWeight,proto3" json:"momentum_weight,omitempty"`
+	SmaWeight      float64                `protobuf:"fixed64,4,opt,name=sma_weight,json=smaWeight,proto3" json:"sma_weight,omitempty"`
+	EmaWeight      float64                `protobuf:"fixed64,5,opt,name=ema_weight,json=emaWeight,proto3" json:"ema_weight,omitempty"`
+	TrendWeight    float64                `protobuf:"fixed64,6,opt,name=trend_weight,json=trendWeight,proto3" json:"trend_weight,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *MixedSettings) Reset() {
+	*x = MixedSettings{}
+	mi := &file_proto_forecast_v1_forecast_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MixedSettings) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MixedSettings) ProtoMessage() {}
+
+func (x *MixedSettings) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_forecast_v1_forecast_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MixedSettings.ProtoReflect.Descriptor instead.
+func (*MixedSettings) Descriptor() ([]byte, []int) {
+	return file_proto_forecast_v1_forecast_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *MixedSettings) GetWindow() uint32 {
+	if x != nil {
+		return x.Window
+	}
+	return 0
+}
+
+func (x *MixedSettings) GetAlpha() float64 {
+	if x != nil {
+		return x.Alpha
+	}
+	return 0
+}
+
+func (x *MixedSettings) GetMomentumWeight() float64 {
+	if x != nil {
+		return x.MomentumWeight
+	}
+	return 0
+}
+
+func (x *MixedSettings) GetSmaWeight() float64 {
+	if x != nil {
+		return x.SmaWeight
+	}
+	return 0
+}
+
+func (x *MixedSettings) GetEmaWeight() float64 {
+	if x != nil {
+		return x.EmaWeight
+	}
+	return 0
+}
+
+func (x *MixedSettings) GetTrendWeight() float64 {
+	if x != nil {
+		return x.TrendWeight
+	}
+	return 0
+}
+
+type IfElseRule struct {
+	state                   protoimpl.MessageState `protogen:"open.v1"`
+	LookbackSteps           uint32                 `protobuf:"varint,1,opt,name=lookback_steps,json=lookbackSteps,proto3" json:"lookback_steps,omitempty"`
+	DeclineThresholdPercent float64                `protobuf:"fixed64,2,opt,name=decline_threshold_percent,json=declineThresholdPercent,proto3" json:"decline_threshold_percent,omitempty"`
+	IfDecline               *ModelSettings         `protobuf:"bytes,3,opt,name=if_decline,json=ifDecline,proto3" json:"if_decline,omitempty"`
+	Otherwise               *ModelSettings         `protobuf:"bytes,4,opt,name=otherwise,proto3" json:"otherwise,omitempty"`
+	unknownFields           protoimpl.UnknownFields
+	sizeCache               protoimpl.SizeCache
+}
+
+func (x *IfElseRule) Reset() {
+	*x = IfElseRule{}
+	mi := &file_proto_forecast_v1_forecast_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IfElseRule) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IfElseRule) ProtoMessage() {}
+
+func (x *IfElseRule) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_forecast_v1_forecast_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IfElseRule.ProtoReflect.Descriptor instead.
+func (*IfElseRule) Descriptor() ([]byte, []int) {
+	return file_proto_forecast_v1_forecast_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *IfElseRule) GetLookbackSteps() uint32 {
+	if x != nil {
+		return x.LookbackSteps
+	}
+	return 0
+}
+
+func (x *IfElseRule) GetDeclineThresholdPercent() float64 {
+	if x != nil {
+		return x.DeclineThresholdPercent
+	}
+	return 0
+}
+
+func (x *IfElseRule) GetIfDecline() *ModelSettings {
+	if x != nil {
+		return x.IfDecline
+	}
+	return nil
+}
+
+func (x *IfElseRule) GetOtherwise() *ModelSettings {
+	if x != nil {
+		return x.Otherwise
+	}
+	return nil
+}
+
+type RuleDecision struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ConditionMet  bool                   `protobuf:"varint,1,opt,name=condition_met,json=conditionMet,proto3" json:"condition_met,omitempty"`
+	ChangePercent float64                `protobuf:"fixed64,2,opt,name=change_percent,json=changePercent,proto3" json:"change_percent,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RuleDecision) Reset() {
+	*x = RuleDecision{}
+	mi := &file_proto_forecast_v1_forecast_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RuleDecision) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RuleDecision) ProtoMessage() {}
+
+func (x *RuleDecision) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_forecast_v1_forecast_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RuleDecision.ProtoReflect.Descriptor instead.
+func (*RuleDecision) Descriptor() ([]byte, []int) {
+	return file_proto_forecast_v1_forecast_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *RuleDecision) GetConditionMet() bool {
+	if x != nil {
+		return x.ConditionMet
+	}
+	return false
+}
+
+func (x *RuleDecision) GetChangePercent() float64 {
+	if x != nil {
+		return x.ChangePercent
+	}
+	return 0
+}
+
+type ForecastResponse struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	PredictedPrices []float64              `protobuf:"fixed64,1,rep,packed,name=predicted_prices,json=predictedPrices,proto3" json:"predicted_prices,omitempty"`
+	FormulaUsed     ForecastFormula        `protobuf:"varint,2,opt,name=formula_used,json=formulaUsed,proto3,enum=forecast.v1.ForecastFormula" json:"formula_used,omitempty"`
+	RuleDecision    *RuleDecision          `protobuf:"bytes,3,opt,name=rule_decision,json=ruleDecision,proto3" json:"rule_decision,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ForecastResponse) Reset() {
+	*x = ForecastResponse{}
+	mi := &file_proto_forecast_v1_forecast_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ForecastResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ForecastResponse) ProtoMessage() {}
+
+func (x *ForecastResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_forecast_v1_forecast_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ForecastResponse.ProtoReflect.Descriptor instead.
+func (*ForecastResponse) Descriptor() ([]byte, []int) {
+	return file_proto_forecast_v1_forecast_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *ForecastResponse) GetPredictedPrices() []float64 {
+	if x != nil {
+		return x.PredictedPrices
+	}
+	return nil
+}
+
+func (x *ForecastResponse) GetFormulaUsed() ForecastFormula {
+	if x != nil {
+		return x.FormulaUsed
+	}
+	return ForecastFormula_FORECAST_FORMULA_UNSPECIFIED
+}
+
+func (x *ForecastResponse) GetRuleDecision() *RuleDecision {
+	if x != nil {
+		return x.RuleDecision
+	}
+	return nil
+}
+
 var File_proto_forecast_v1_forecast_proto protoreflect.FileDescriptor
 
 const file_proto_forecast_v1_forecast_proto_rawDesc = "" +
@@ -181,9 +819,58 @@ const file_proto_forecast_v1_forecast_proto_rawDesc = "" +
 	"\ftarget_index\x18\x01 \x01(\rR\vtargetIndex\x12'\n" +
 	"\x0fpredicted_price\x18\x02 \x01(\x01R\x0epredictedPrice\"T\n" +
 	"\x14CalculateSMAResponse\x12<\n" +
-	"\vpredictions\x18\x01 \x03(\v2\x1a.forecast.v1.ForecastPointR\vpredictions2f\n" +
+	"\vpredictions\x18\x01 \x03(\v2\x1a.forecast.v1.ForecastPointR\vpredictions\"\xb2\x01\n" +
+	"\x0fForecastRequest\x12\x16\n" +
+	"\x06prices\x18\x01 \x03(\x01R\x06prices\x12\x18\n" +
+	"\ahorizon\x18\x02 \x01(\rR\ahorizon\x122\n" +
+	"\x05model\x18\x03 \x01(\v2\x1a.forecast.v1.ModelSettingsH\x00R\x05model\x12-\n" +
+	"\x04rule\x18\x04 \x01(\v2\x17.forecast.v1.IfElseRuleH\x00R\x04ruleB\n" +
+	"\n" +
+	"\bstrategy\"\xaa\x02\n" +
+	"\rModelSettings\x12/\n" +
+	"\x03sma\x18\x01 \x01(\v2\x1b.forecast.v1.WindowSettingsH\x00R\x03sma\x129\n" +
+	"\bmomentum\x18\x02 \x01(\v2\x1b.forecast.v1.WindowSettingsH\x00R\bmomentum\x12,\n" +
+	"\x03ema\x18\x03 \x01(\v2\x18.forecast.v1.EmaSettingsH\x00R\x03ema\x12@\n" +
+	"\flinear_trend\x18\x04 \x01(\v2\x1b.forecast.v1.WindowSettingsH\x00R\vlinearTrend\x122\n" +
+	"\x05mixed\x18\x05 \x01(\v2\x1a.forecast.v1.MixedSettingsH\x00R\x05mixedB\t\n" +
+	"\aformula\"(\n" +
+	"\x0eWindowSettings\x12\x16\n" +
+	"\x06window\x18\x01 \x01(\rR\x06window\"#\n" +
+	"\vEmaSettings\x12\x14\n" +
+	"\x05alpha\x18\x01 \x01(\x01R\x05alpha\"\xc7\x01\n" +
+	"\rMixedSettings\x12\x16\n" +
+	"\x06window\x18\x01 \x01(\rR\x06window\x12\x14\n" +
+	"\x05alpha\x18\x02 \x01(\x01R\x05alpha\x12'\n" +
+	"\x0fmomentum_weight\x18\x03 \x01(\x01R\x0emomentumWeight\x12\x1d\n" +
+	"\n" +
+	"sma_weight\x18\x04 \x01(\x01R\tsmaWeight\x12\x1d\n" +
+	"\n" +
+	"ema_weight\x18\x05 \x01(\x01R\temaWeight\x12!\n" +
+	"\ftrend_weight\x18\x06 \x01(\x01R\vtrendWeight\"\xe4\x01\n" +
+	"\n" +
+	"IfElseRule\x12%\n" +
+	"\x0elookback_steps\x18\x01 \x01(\rR\rlookbackSteps\x12:\n" +
+	"\x19decline_threshold_percent\x18\x02 \x01(\x01R\x17declineThresholdPercent\x129\n" +
+	"\n" +
+	"if_decline\x18\x03 \x01(\v2\x1a.forecast.v1.ModelSettingsR\tifDecline\x128\n" +
+	"\totherwise\x18\x04 \x01(\v2\x1a.forecast.v1.ModelSettingsR\totherwise\"Z\n" +
+	"\fRuleDecision\x12#\n" +
+	"\rcondition_met\x18\x01 \x01(\bR\fconditionMet\x12%\n" +
+	"\x0echange_percent\x18\x02 \x01(\x01R\rchangePercent\"\xbe\x01\n" +
+	"\x10ForecastResponse\x12)\n" +
+	"\x10predicted_prices\x18\x01 \x03(\x01R\x0fpredictedPrices\x12?\n" +
+	"\fformula_used\x18\x02 \x01(\x0e2\x1c.forecast.v1.ForecastFormulaR\vformulaUsed\x12>\n" +
+	"\rrule_decision\x18\x03 \x01(\v2\x19.forecast.v1.RuleDecisionR\fruleDecision*\xc5\x01\n" +
+	"\x0fForecastFormula\x12 \n" +
+	"\x1cFORECAST_FORMULA_UNSPECIFIED\x10\x00\x12\x18\n" +
+	"\x14FORECAST_FORMULA_SMA\x10\x01\x12\x1d\n" +
+	"\x19FORECAST_FORMULA_MOMENTUM\x10\x02\x12\x18\n" +
+	"\x14FORECAST_FORMULA_EMA\x10\x03\x12!\n" +
+	"\x1dFORECAST_FORMULA_LINEAR_TREND\x10\x04\x12\x1a\n" +
+	"\x16FORECAST_FORMULA_MIXED\x10\x052\xaf\x01\n" +
 	"\x0fForecastService\x12S\n" +
-	"\fCalculateSMA\x12 .forecast.v1.CalculateSMARequest\x1a!.forecast.v1.CalculateSMAResponseBIZGgithub.com/eternalpaininside/Algotrade.git/proto/forecast/v1;forecastv1b\x06proto3"
+	"\fCalculateSMA\x12 .forecast.v1.CalculateSMARequest\x1a!.forecast.v1.CalculateSMAResponse\x12G\n" +
+	"\bForecast\x12\x1c.forecast.v1.ForecastRequest\x1a\x1d.forecast.v1.ForecastResponseBIZGgithub.com/eternalpaininside/Algotrade.git/proto/forecast/v1;forecastv1b\x06proto3"
 
 var (
 	file_proto_forecast_v1_forecast_proto_rawDescOnce sync.Once
@@ -197,21 +884,44 @@ func file_proto_forecast_v1_forecast_proto_rawDescGZIP() []byte {
 	return file_proto_forecast_v1_forecast_proto_rawDescData
 }
 
-var file_proto_forecast_v1_forecast_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_proto_forecast_v1_forecast_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_proto_forecast_v1_forecast_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_proto_forecast_v1_forecast_proto_goTypes = []any{
-	(*CalculateSMARequest)(nil),  // 0: forecast.v1.CalculateSMARequest
-	(*ForecastPoint)(nil),        // 1: forecast.v1.ForecastPoint
-	(*CalculateSMAResponse)(nil), // 2: forecast.v1.CalculateSMAResponse
+	(ForecastFormula)(0),         // 0: forecast.v1.ForecastFormula
+	(*CalculateSMARequest)(nil),  // 1: forecast.v1.CalculateSMARequest
+	(*ForecastPoint)(nil),        // 2: forecast.v1.ForecastPoint
+	(*CalculateSMAResponse)(nil), // 3: forecast.v1.CalculateSMAResponse
+	(*ForecastRequest)(nil),      // 4: forecast.v1.ForecastRequest
+	(*ModelSettings)(nil),        // 5: forecast.v1.ModelSettings
+	(*WindowSettings)(nil),       // 6: forecast.v1.WindowSettings
+	(*EmaSettings)(nil),          // 7: forecast.v1.EmaSettings
+	(*MixedSettings)(nil),        // 8: forecast.v1.MixedSettings
+	(*IfElseRule)(nil),           // 9: forecast.v1.IfElseRule
+	(*RuleDecision)(nil),         // 10: forecast.v1.RuleDecision
+	(*ForecastResponse)(nil),     // 11: forecast.v1.ForecastResponse
 }
 var file_proto_forecast_v1_forecast_proto_depIdxs = []int32{
-	1, // 0: forecast.v1.CalculateSMAResponse.predictions:type_name -> forecast.v1.ForecastPoint
-	0, // 1: forecast.v1.ForecastService.CalculateSMA:input_type -> forecast.v1.CalculateSMARequest
-	2, // 2: forecast.v1.ForecastService.CalculateSMA:output_type -> forecast.v1.CalculateSMAResponse
-	2, // [2:3] is the sub-list for method output_type
-	1, // [1:2] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	2,  // 0: forecast.v1.CalculateSMAResponse.predictions:type_name -> forecast.v1.ForecastPoint
+	5,  // 1: forecast.v1.ForecastRequest.model:type_name -> forecast.v1.ModelSettings
+	9,  // 2: forecast.v1.ForecastRequest.rule:type_name -> forecast.v1.IfElseRule
+	6,  // 3: forecast.v1.ModelSettings.sma:type_name -> forecast.v1.WindowSettings
+	6,  // 4: forecast.v1.ModelSettings.momentum:type_name -> forecast.v1.WindowSettings
+	7,  // 5: forecast.v1.ModelSettings.ema:type_name -> forecast.v1.EmaSettings
+	6,  // 6: forecast.v1.ModelSettings.linear_trend:type_name -> forecast.v1.WindowSettings
+	8,  // 7: forecast.v1.ModelSettings.mixed:type_name -> forecast.v1.MixedSettings
+	5,  // 8: forecast.v1.IfElseRule.if_decline:type_name -> forecast.v1.ModelSettings
+	5,  // 9: forecast.v1.IfElseRule.otherwise:type_name -> forecast.v1.ModelSettings
+	0,  // 10: forecast.v1.ForecastResponse.formula_used:type_name -> forecast.v1.ForecastFormula
+	10, // 11: forecast.v1.ForecastResponse.rule_decision:type_name -> forecast.v1.RuleDecision
+	1,  // 12: forecast.v1.ForecastService.CalculateSMA:input_type -> forecast.v1.CalculateSMARequest
+	4,  // 13: forecast.v1.ForecastService.Forecast:input_type -> forecast.v1.ForecastRequest
+	3,  // 14: forecast.v1.ForecastService.CalculateSMA:output_type -> forecast.v1.CalculateSMAResponse
+	11, // 15: forecast.v1.ForecastService.Forecast:output_type -> forecast.v1.ForecastResponse
+	14, // [14:16] is the sub-list for method output_type
+	12, // [12:14] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_proto_forecast_v1_forecast_proto_init() }
@@ -219,18 +929,30 @@ func file_proto_forecast_v1_forecast_proto_init() {
 	if File_proto_forecast_v1_forecast_proto != nil {
 		return
 	}
+	file_proto_forecast_v1_forecast_proto_msgTypes[3].OneofWrappers = []any{
+		(*ForecastRequest_Model)(nil),
+		(*ForecastRequest_Rule)(nil),
+	}
+	file_proto_forecast_v1_forecast_proto_msgTypes[4].OneofWrappers = []any{
+		(*ModelSettings_Sma)(nil),
+		(*ModelSettings_Momentum)(nil),
+		(*ModelSettings_Ema)(nil),
+		(*ModelSettings_LinearTrend)(nil),
+		(*ModelSettings_Mixed)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_forecast_v1_forecast_proto_rawDesc), len(file_proto_forecast_v1_forecast_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   3,
+			NumEnums:      1,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_proto_forecast_v1_forecast_proto_goTypes,
 		DependencyIndexes: file_proto_forecast_v1_forecast_proto_depIdxs,
+		EnumInfos:         file_proto_forecast_v1_forecast_proto_enumTypes,
 		MessageInfos:      file_proto_forecast_v1_forecast_proto_msgTypes,
 	}.Build()
 	File_proto_forecast_v1_forecast_proto = out.File
