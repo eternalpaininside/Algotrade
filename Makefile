@@ -3,6 +3,12 @@ export
 
 export PROJECT_ROOT=${shell pwd}
 
+.PHONY: env-up env-down env-cleanup
+.PHONY: env-port-forward env-port-close
+.PHONY: migrate-create migrate-init migrate-action
+.PHONY: migrate-up migrate-down
+.PHONY: algotrade-run
+
 env-up:
 	@docker compose up -d algotrade-postgres
 
