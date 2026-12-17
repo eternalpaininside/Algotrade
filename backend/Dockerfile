@@ -1,10 +1,10 @@
-FROM goland:1.27-bookworm
+FROM golang:1.27-bookworm
 
 WORKDIR /app
 
-COPY .. .
+COPY . .
 
-RUN go mod tidy
-RUN go build -o /app/exe main.go
+RUN go mod download
+RUN go build -o /app/exe ./backend/cmd
 
 CMD ["/app/exe"]
