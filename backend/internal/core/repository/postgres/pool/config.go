@@ -8,12 +8,12 @@ import (
 )
 
 type PoolConfig struct {
+	Timeout    time.Duration `envconfig:"TIMEOUT" required:"true"`
 	Host       string        `envconfig:"HOST" required:"true"`
 	Port       string        `envconfig:"PORT" default:"5432"`
 	PGUser     string        `envconfig:"USER" required:"true"`
 	PGPassword string        `envconfig:"PASSWORD" required:"true"`
 	PGDatabase string        `envconfig:"DB" required:"true"`
-	Timeout    time.Duration `envconfig:"TIMEOUT" required:"true"`
 }
 
 func NewConfig() (PoolConfig, error) {
