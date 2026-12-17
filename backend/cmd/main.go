@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"os/signal"
@@ -12,14 +13,7 @@ import (
 	postgrepool "github.com/eternalpaininside/Algotrade.git/backend/internal/core/repository/postgres/pool"
 	coremiddleware "github.com/eternalpaininside/Algotrade.git/backend/internal/core/transport/http/middleware"
 	corehttpserver "github.com/eternalpaininside/Algotrade.git/backend/internal/core/transport/http/server"
-	marketdatapostgres "github.com/eternalpaininside/Algotrade.git/backend/internal/features/marketdata/repository/postgre"
-	marketservice "github.com/eternalpaininside/Algotrade.git/backend/internal/features/marketdata/service"
-	marketbinance "github.com/eternalpaininside/Algotrade.git/backend/internal/features/marketdata/transport/binance"
-	markethttp "github.com/eternalpaininside/Algotrade.git/backend/internal/features/marketdata/transport/http"
-	userspostgres "github.com/eternalpaininside/Algotrade.git/backend/internal/features/users/repository/postgres"
-	usersservice "github.com/eternalpaininside/Algotrade.git/backend/internal/features/users/service"
-	usershttp "github.com/eternalpaininside/Algotrade.git/backend/internal/features/users/transport/http"
-	"go.uber.org/zap"
+	forecasthttp "github.com/eternalpaininside/Algotrade.git/backend/internal/features/forecast/transport/http"
 )
 
 func main() {
@@ -30,68 +24,71 @@ func main() {
 	)
 	defer cancel()
 
+	if err := run(ctx); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run(ctx context.Context) error {
 	logger, err := corelogger.NewLogger(
 		corelogger.NewConfigMust(),
 	)
 	if err != nil {
-		log.Fatalf(
-			"failed to init application logger: %v\n",
+		return fmt.Errorf(
+			"init application logger: %w",
 			err,
 		)
 	}
 	defer logger.Close()
 
 	logger.Debug("initializing pg connection pool")
-
 	pool, err := postgrepool.NewConnectionPool(
 		ctx,
 		postgrepool.NewConfigMust(),
 	)
 	if err != nil {
-		logger.Fatal(
-			"failed to init postgres connection init",
-			zap.Error(err),
+		return fmt.Errorf(
+			"init postgres connection pool: %w",
+			err,
 		)
 	}
 	defer pool.Close()
 
-	logger.Debug(
-		"initializing feature",
-		zap.String("feature", "users"),
-		zap.String("feature", "marketdata"),
-	)
+	logger.Debug("initializing users feature start")
+	users := newUsersFeature(pool)
+	logger.Debug("initializing users feature complete succesfully")
 
-	usersRep := userspostgres.NewUserRepository(pool)
-	usersService := usersservice.NewUserService(usersRep)
-	usersTransport := usershttp.NewUserHTTPHandler(usersService)
-
-	binanceConfig := NewBinanceConfigMust(
-		ctx,
-		pool,
-		logger,
-	)
-	binanceClient, err := marketbinance.NewClient(
-		binanceConfig,
-	)
+	logger.Debug("initializing market data start")
+	market, err := newMarketDataFeature(ctx, pool)
 	if err != nil {
-		log.Fatal(
-			"failed to create Binance client",
-			zap.Error(err),
+		return fmt.Errorf(
+			"initializing market data: %w",
+			err,
 		)
 	}
+	logger.Debug("initializing market data complete succesfully")
 
-	candleRepository := marketdatapostgres.NewCandleRepository(pool)
-	marketDataService := marketservice.NewMarketDataService(
-		binanceClient,
-		candleRepository,
+	logger.Debug("initializing forecast feature")
+	forecast, closeForecast, err := newForecastFeature(market.service)
+	if err != nil {
+		return fmt.Errorf(
+			"init forecast feature: %w",
+			err,
+		)
+	}
+	defer closeForecast()
+	logger.Debug("initialized forecast feature")
+
+	logger.Debug("initializing router and register routes")
+	router := corehttpserver.NewApiRouter(
+		corehttpserver.ApiVersion1,
 	)
-	marketTransport := markethttp.NewMarketHTTPHandler(
-		marketDataService,
-		binanceConfig.ExchangeID,
-	)
+	router.RegisterRoutes(users.Routes()...)
+	router.RegisterRoutes(market.transport.Routes()...)
+	router.RegisterRoutes(forecasthttp.NewHandler(forecast).Routes()...)
+	logger.Debug("routes registration complete")
 
 	logger.Debug("initializing HTTP server")
-
 	server := corehttpserver.NewHTTPServer(
 		corehttpserver.NewConfigMust(),
 		logger,
@@ -100,57 +97,17 @@ func main() {
 		coremiddleware.Panic(),
 		coremiddleware.Trace(),
 	)
+	server.RegisterAPIRoutes(router)
+	logger.Debug("HTTP server initialized succesfully")
 
-	apiVersionRouter := corehttpserver.NewApiRouter(
-		corehttpserver.ApiVersion1,
-	)
-	apiVersionRouter.RegisterRoutes(
-		usersTransport.Routes()...,
-	)
-	apiVersionRouter.RegisterRoutes(
-		marketTransport.Routes()...,
-	)
-
-	server.RegisterAPIRoutes(
-		apiVersionRouter,
-	)
-
-	if err = server.Run(ctx); err != nil {
-		if !errors.Is(err, http.ErrServerClosed) {
-			logger.Error(
-				"server run",
-				zap.Error(err),
-			)
-		}
-	}
-}
-
-func NewBinanceConfigMust(
-	ctx context.Context,
-	pool *postgrepool.ConnectionPool,
-	logger *corelogger.Logger,
-) marketbinance.Config {
-	query := ` SELECT exchange_id FROM algotrade.exchanges WHERE code = $1; `
-	var exchangeID int64
-	lookupCtx, cancel := context.WithTimeout(
-		ctx,
-		pool.OpTimeout(),
-	)
-	defer cancel()
-	if err := pool.QueryRow(
-		lookupCtx,
-		query,
-		"binance",
-	).Scan(
-		&exchangeID,
-	); err != nil {
-		logger.Fatal(
-			"failed to find Binance exchange",
-			zap.Error(err),
+	logger.Debug("server run")
+	if err := server.Run(ctx); err != nil &&
+		!errors.Is(err, http.ErrServerClosed) {
+		return fmt.Errorf(
+			"run HTTP server: %w",
+			err,
 		)
 	}
 
-	return marketbinance.Config{
-		ExchangeID: exchangeID,
-	}
+	return nil
 }
