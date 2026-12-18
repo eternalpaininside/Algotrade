@@ -1,0 +1,20 @@
+loki.source.file "logs_file" {
+  targets = [
+    {
+      __path__ = "/var/log/app_logs/*.log",
+      job = "application",
+    },
+  ]
+  forward_to = [loki.write.logs_write.receiver]
+
+  file_match {
+    enabled = true
+    sync_period = "10s"
+  }
+}
+
+loki.write "logs_write" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

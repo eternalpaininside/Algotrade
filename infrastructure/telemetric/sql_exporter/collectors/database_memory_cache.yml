@@ -1,0 +1,78 @@
+collector_name: database_memory_cache
+
+min_interval: 60s
+
+metrics:
+  - metric_name: cache_hit_ratio 
+    type: gauge
+    help: PostgreSQL buffer cache hit ratio percentage grouped by database
+    key_labels:
+      - database
+    values:
+      - ratio
+    query_ref: cache_hit_ratio
+
+  - metric_name: memory_cache_settings_bytes 
+    type: gauge
+    help: Configured PostgreSQL shared buffer and effective cache size settings in bytes
+    key_labels:
+      - setting
+    values:
+      - value
+    query_ref: memory_cache_settings_bytes
+
+  - metric_name: temp_files_total 
+    type: counter
+    help: Total number of temporary files created, grouped by database
+    key_labels:
+      - datname
+    values:
+      - temp_files
+    query_ref: temp_files_bytes
+
+  - metric_name: temp_bytes_total
+    type: counter
+    help: Total number of bytes written to temporary files, grouped by database
+    key_labels:
+      - datname
+    values:
+      - temp_bytes
+    query_ref: temp_files_bytes
+
+queries:
+  - query_name: cache_hit_ratio
+    query: |
+      SELECT
+          datname AS database,
+          ROUND(
+              blks_hit * 100.0 /
+              NULLIF(blks_hit + blks_read, 0),
+              2
+          ) AS ratio
+      FROM pg_stat_database
+      WHERE datname NOT IN ('template0', 'template1');
+
+  - query_name: memory_cache_settings_bytes
+    query: |
+      SELECT
+          name AS setting,
+          CASE unit
+              WHEN '8kB' THEN setting::bigint * 8192
+              WHEN 'kB' THEN setting::bigint * 1024
+              WHEN 'MB' THEN setting::bigint * 1024 * 1024
+              WHEN 'GB' THEN setting::bigint * 1024 * 1024 * 1024
+              ELSE setting::bigint
+          END AS value
+      FROM pg_settings
+      WHERE name IN (
+          'shared_buffers',
+          'effective_cache_size'
+      );
+
+  - query_name: temp_files_bytes
+    query: |
+      SELECT
+          datname,
+          temp_files,
+          temp_bytes
+      FROM pg_stat_database;

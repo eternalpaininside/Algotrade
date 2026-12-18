@@ -1,0 +1,48 @@
+collector_name: database_transactions_activity
+
+min_interval: 60s
+
+metrics:
+  - metric_name: database_commits
+    type: counter
+    help: Total number of committed transactions grouped by database
+    key_labels:
+      - database
+    values:
+      - commits
+    query_ref: database_transactions_query
+
+  - metric_name: database_rollbacks
+    type: counter
+    help: Total number of rolled back transactions grouped by database
+    key_labels:
+      - database
+    values:
+      - rollbacks
+    query_ref: database_transactions_query
+
+  - metric_name: deadlocks_by_database
+    type: counter
+    help: Total number of deadlocks detected in each PostgreSQL database
+    key_labels: 
+      - datname
+    values:
+      - deadlocks
+    query_ref: deadlocks_by_database
+
+queries:
+  - query_name: database_transactions_query
+    query: |
+      SELECT
+        datname AS database,
+        xact_commit AS commits,
+        xact_rollback AS rollbacks
+      FROM pg_stat_database
+      WHERE datname NOT IN ('template0', 'template1');
+
+  - query_name: deadlocks_by_database
+    query: |
+      SELECT
+        datname,
+        deadlocks
+      FROM pg_stat_database;

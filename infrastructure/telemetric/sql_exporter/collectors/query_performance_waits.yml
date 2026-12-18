@@ -1,0 +1,87 @@
+collector_name: query_performance_waits
+
+min_interval: 10s
+
+metrics:
+  - metric_name: sessions_by_wait_class
+    type: gauge
+    help: number of PostgreSQL sessions grouped by wait event type
+    key_labels:
+      - wait_class
+    values:
+      - value
+    query_ref: sessions_by_wait_class
+
+  - metric_name: sessions_by_wait_event
+    type: gauge
+    help: Current number of PostgreSQL sessions grouped by wait event type and wait event
+    key_labels:
+      - wait_class
+      - wait_event
+    values:
+      - value
+    query_ref: sessions_by_wait_event
+
+  - metric_name: long_running_queries
+    type: gauge
+    help: Current number of active PostgreSQL queries running longer than 10 seconds, grouped by database and user
+    key_labels:
+      - datname
+      - usename
+    values:
+      - long_queries
+    query_ref: long_running_queries
+
+  - metric_name: long_transactions
+    type: gauge
+    help: Current number of PostgreSQL transactions running longer than 5 minutes, grouped by database
+    key_labels:
+      - datname
+    values:
+      - long_transactions
+    query_ref: long_transactions
+
+queries:
+  - query_name: sessions_by_wait_class
+    query: |
+      SELECT
+          COALESCE(wait_event_type, 'Not waiting') AS wait_class,
+          COUNT(*) AS value
+      FROM pg_stat_activity
+      GROUP BY wait_event_type
+      ORDER BY value DESC;
+
+  - query_name: sessions_by_wait_event
+    query: |
+      SELECT
+          COALESCE(wait_event_type, 'Not waiting') AS wait_class,
+          COALESCE(wait_event, 'Not waiting') AS wait_event,
+          COUNT(*) AS value
+      FROM pg_stat_activity
+      GROUP BY wait_event_type, wait_event
+      ORDER BY value DESC;
+
+  - query_name: long_running_queries
+    query: |
+      SELECT
+          datname,
+          usename,
+          COUNT(*) AS long_queries
+      FROM pg_stat_activity
+      WHERE state = 'active'
+        AND now() - query_start > interval '10 seconds'
+      GROUP BY datname, usename;
+
+  - query_name: long_transactions
+    query: |
+      SELECT
+          d.datname,
+          COUNT(a.pid) AS long_transactions
+      FROM pg_database d
+      LEFT JOIN pg_stat_activity a
+          ON a.datname = d.datname
+          AND a.xact_start IS NOT NULL
+          AND now() - a.xact_start > interval '5 minutes'
+      WHERE d.datistemplate = false
+      GROUP BY d.datname
+      ORDER BY d.datname;

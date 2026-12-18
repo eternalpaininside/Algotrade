@@ -1,0 +1,3 @@
+# HELP database_info PostgreSQL instance information
+# TYPE database_info gauge
+database_info{database_name="algotrade", server="algotrade-postgres:5432"} 1

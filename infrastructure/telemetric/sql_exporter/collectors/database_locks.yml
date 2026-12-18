@@ -1,0 +1,48 @@
+collector_name: database_locks
+
+min_interval: 10s
+
+metrics:
+  - metric_name: locks_by_mode
+    type: gauge
+    help: Current number of PostgreSQL locks grouped by lock mode and granted status
+    key_labels:
+      - mode
+      - granted
+    values:
+      - value
+    query_ref: locks_by_mode
+
+  - metric_name: waiting_locks_by_database
+    type: gauge
+    help: Current number of waiting PostgreSQL locks grouped by database
+    key_labels:
+      - database
+    values:
+      - waiting
+    query_ref: waiting_locks_by_database
+
+
+queries:
+  - query_name: locks_by_mode
+    query: |
+      SELECT
+          mode,
+          granted,
+          COUNT(*) AS value
+      FROM pg_locks
+      GROUP BY mode, granted
+      ORDER BY mode;
+
+  - query_name: waiting_locks_by_database
+    query: |
+      SELECT
+          a.datname AS database,
+          COUNT(*) AS waiting
+      FROM pg_locks l
+      JOIN pg_stat_activity a
+          ON l.pid = a.pid
+      WHERE NOT granted
+      GROUP BY a.datname;
+
+

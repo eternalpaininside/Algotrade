@@ -1,0 +1,28 @@
+global:
+  scrape_timeout: 20s
+
+jobs:
+  # Метрики уровня PostgreSQL-сервера
+  - job_name: postgres_activity
+    collectors:
+      - ability_info_of_instance
+      - connections_sessions
+      - query_performance_waits
+      - database_transactions_activity
+      - database_memory_cache
+      - wal_checkpoints
+      - database_locks
+      - database_storage
+      - tables_indexes_vacuum
+      - memory_settings
+
+    enable_ping: true
+
+    static_configs:      
+      - targets:
+          algotrade: "${DB_ALGO}"
+        labels:
+          server: "algotrade"
+
+collector_files:
+  - "/etc/sql_exporter/collectors/*.yml"

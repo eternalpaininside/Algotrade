@@ -1,0 +1,47 @@
+collector_name: tables_indexes_vacuum
+
+min_interval: 60s
+
+metrics:
+  - metric_name: table_scan_activity
+    type: counter
+    help: Total sequential and index scans for PostgreSQL user tables
+    key_labels:
+      - schema
+      - object
+    values:
+      - seq_scan
+    query_ref: table_scan_stats
+
+  - metric_name: table_index_scan_activity
+    type: counter
+    help: Total index scans for PostgreSQL user tables
+    key_labels:
+      - schema
+      - object
+    values:
+      - idx_scan
+    query_ref: table_scan_stats
+
+  - metric_name: table_total_scans
+    type: counter
+    help: Total sequential and index scans combined for PostgreSQL user tables
+    key_labels:
+      - schema
+      - object
+    values:
+      - total_scans
+    query_ref: table_scan_stats
+
+queries:
+  - query_name: table_scan_stats
+    query: |
+      SELECT
+          schemaname AS schema,
+          relname AS object,
+          seq_scan,
+          idx_scan,
+          seq_scan + idx_scan AS total_scans
+      FROM pg_stat_user_tables
+      ORDER BY total_scans DESC
+      LIMIT 20;
