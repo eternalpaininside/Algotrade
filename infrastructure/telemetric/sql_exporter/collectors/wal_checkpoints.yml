@@ -1,0 +1,98 @@
+collector_name: wal_checkpoints
+
+min_interval: 25s
+
+metrics:
+  - metric_name: archived_wal_total
+    type: counter
+    help: Total number of WAL files successfully archived
+    values:
+      - archived_count
+    query_ref: archive_total
+
+  - metric_name: archive_failures_total
+    type: counter
+    help: Total number of failed WAL archive attempts
+    values:
+      - failed_count
+    query_ref: archive_total
+
+  - metric_name: wal_records_total
+    type: counter
+    help: Total number of WAL records generated
+    values:
+      - wal_records
+    query_ref: wal_total
+
+  - metric_name: wal_fpi_total
+    type: counter
+    help: Total number of full page images written to WAL
+    values:
+      - wal_fpi
+    query_ref: wal_total
+
+  - metric_name: wal_bytes_total
+    type: counter
+    help: Total number of WAL bytes generated
+    values:
+      - wal_bytes
+    query_ref: wal_total
+
+  - metric_name: checkpoints_timed_total
+    type: counter
+    help: Total number of scheduled checkpoints
+    values:
+      - num_timed
+    query_ref: checkpoint_bgwriter_stats
+
+  - metric_name: checkpoints_requested_total
+    type: counter
+    help: Total number of requested checkpoints
+    values:
+      - num_requested
+    query_ref: checkpoint_bgwriter_stats
+
+  - metric_name: checkpoint_buffers_written_total
+    type: counter
+    help: Total number of buffers written during checkpoints
+    values:
+      - buffers_written
+    query_ref: checkpoint_bgwriter_stats
+
+  - metric_name: bgwriter_buffers_clean_total
+    type: counter
+    help: Total number of buffers written by the background writer
+    values:
+      - buffers_clean
+    query_ref: checkpoint_bgwriter_stats
+
+  - metric_name: backend_buffers_written_total
+    type: counter
+    help: Total number of buffers written directly by PostgreSQL backends
+    values:
+      - buffers_backend
+    query_ref: checkpoint_bgwriter_stats
+
+queries:
+  - query_name: archive_total
+    query: |
+      SELECT
+          archived_count,
+          failed_count
+      FROM pg_stat_archiver;
+
+  - query_name: wal_total
+    query: |
+      SELECT
+          wal_records,
+          wal_fpi,
+          wal_bytes
+      FROM pg_stat_wal;
+
+  - query_name: checkpoint_bgwriter_stats
+    query: |
+      SELECT
+          buffers_alloc,
+          buffers_clean,
+          maxwritten_clean
+      FROM pg_stat_bgwriter;

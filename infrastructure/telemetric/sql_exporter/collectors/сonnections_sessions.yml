@@ -1,0 +1,128 @@
+collector_name: connections_sessions
+
+min_interval: 5s
+
+metrics:
+  - metric_name: sessions_by_state
+    type: gauge
+    help: Current number of PostgreSQL sessions grouped by session state
+    key_labels:
+      - state
+    values:
+      - value
+    query_ref: sessions_by_state_query
+
+  - metric_name: client_sessions_total
+    type: gauge
+    help: Current number of PostgreSQL client backend sessions
+    values:
+      - value
+    query_ref: client_sessions_total_query
+
+  - metric_name: sessions_by_user
+    type: gauge
+    help: Current number of PostgreSQL sessions grouped by user
+    key_labels:
+      - usename
+    values:
+      - value
+    query_ref: sessions_by_user_query
+
+  - metric_name: active_session_count_user
+    type: gauge
+    help: Current number of active PostgreSQL sessions grouped by user
+    key_labels:
+      - usename
+    values:
+      - value
+    query_ref: active_session_count_user
+
+  - metric_name: sessions_by_database
+    type: gauge
+    help: Current number of PostgreSQL sessions grouped by database
+    key_labels:
+      - database
+    values:
+      - value
+    query_ref: sessions_by_database
+
+  - metric_name: active_sessions_by_database
+    type: gauge
+    help: Current number of active PostgreSQL sessions grouped by database
+    key_labels:
+      - database
+    values:
+      - value
+    query_ref: active_sessions_by_database
+
+  - metric_name: connections_usage_percent
+    type: gauge
+    help: Current percentage of PostgreSQL connections in use relative to max_connections
+    values:
+      - connections_usage_pct
+    query_ref: connections_usage_percent
+
+queries:
+  - query_name: sessions_by_state_query
+    query: |
+      SELECT
+          COALESCE(state, 'unknown') AS state,
+          COUNT(*) AS value
+      FROM pg_stat_activity
+      GROUP BY state
+      ORDER BY state;
+
+  - query_name: client_sessions_total_query
+    query: |
+      SELECT
+        COUNT(*) AS value
+      FROM pg_stat_activity
+      WHERE backend_type = 'client backend';
+
+  - query_name: sessions_by_user_query
+    query: |
+      SELECT
+        COALESCE(usename, 'unknown') AS usename,
+        COUNT(*) AS value
+      FROM pg_stat_activity
+      GROUP BY usename
+      ORDER BY usename;
+
+  - query_name: active_session_count_user
+    query: |
+      SELECT
+          usename,
+          COUNT(*) AS value
+      FROM pg_stat_activity
+      WHERE state = 'active'
+      GROUP BY usename
+      ORDER BY usename;
+
+  - query_name: sessions_by_database
+    query: |
+      SELECT
+          datname AS database,
+          COUNT(*) AS value
+      FROM pg_stat_activity
+      WHERE datname IS NOT NULL
+      GROUP BY datname
+      ORDER BY datname;
+
+  - query_name: active_sessions_by_database
+    query: | 
+      SELECT
+          datname AS database,
+          COUNT(*) AS value
+      FROM pg_stat_activity
+      WHERE state = 'active'
+      GROUP BY datname
+      ORDER BY datname;
+
+  - query_name: connections_usage_percent
+    query: |
+      SELECT
+          COUNT(*)::numeric
+          /
+          current_setting('max_connections')::numeric
+          * 100 AS connections_usage_pct
+      FROM pg_stat_activity;

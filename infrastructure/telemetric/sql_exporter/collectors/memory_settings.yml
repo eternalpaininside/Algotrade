@@ -1,0 +1,34 @@
+collector_name: memory_settings 
+
+min_interval: 3600s
+
+metrics:
+  - metric_name: memory_settings_bytes ## раз в час (редко)
+    type: gauge
+    help: Configured PostgreSQL memory settings in bytes
+    key_labels:
+      - name
+    values:
+      - value
+    query_ref: memory_settings_bytes
+
+queries:
+  - query_name: memory_settings_bytes
+    query: |
+      SELECT
+          name,
+          CASE unit
+              WHEN '8kB' THEN setting::bigint * 8192
+              WHEN 'kB' THEN setting::bigint * 1024
+              WHEN 'MB' THEN setting::bigint * 1024 * 1024
+              WHEN 'GB' THEN setting::bigint * 1024 * 1024 * 1024
+              ELSE setting::bigint
+          END AS value
+      FROM pg_settings
+      WHERE name IN (
+          'shared_buffers',
+          'work_mem',
+          'maintenance_work_mem',
+          'effective_cache_size',
+          'temp_buffers'
+      );

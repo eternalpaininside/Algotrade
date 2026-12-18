@@ -1,0 +1,42 @@
+collector_name: ability_info_of_instance
+
+min_interval: 300s
+
+metrics:
+  - metric_name: database_node_info
+    type: gauge
+    help: Shows the PostgreSQL server's IP address and port
+    key_labels:
+      - hostname
+      - port
+    values:
+      - value
+    query_ref: database_node_info_query
+
+  - metric_name: database_uptime_seconds
+    type: gauge
+    help: Shows database uptime
+    values:
+      - uptime_seconds
+    query_ref: database_uptime
+
+  - metric_name: unknown
+    type: gauge
+    help: i don`t know
+    values:
+      - something
+    query_ref: database_node_info_query
+
+queries:
+  - query_name: database_node_info_query
+    query: |
+      SELECT
+        host(inet_server_addr()) AS hostname,
+        inet_server_port()::text AS port,
+        1 AS value;
+
+  - query_name: database_uptime
+    query: |
+      SELECT
+        inet_server_addr()::text AS hostname,
+        EXTRACT(EPOCH FROM now() - pg_postmaster_start_time()) AS uptime_seconds;

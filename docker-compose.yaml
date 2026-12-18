@@ -30,7 +30,7 @@ services:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_USER}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
     volumes:
-      - ./out/telemetric/grafana/data/grafana-datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml
+      - ./infrastructure/telemetric/grafana/data/grafana-datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml
       - grafana-data:/var/lib/grafana
     ports:
       - "3030:3000"
@@ -40,7 +40,7 @@ services:
   alloy:
     image: grafana/alloy:v1.22.0
     volumes:
-      - ./out/telemetric/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - ./infrastructure/telemetric/alloy/config.alloy:/etc/alloy/config.alloy:ro
       - alloy-data:/var/lib/alloy/data
       - ./out/logs:/var/log/app_logs:ro
     ports:
@@ -54,7 +54,7 @@ services:
   loki:
     image: grafana/loki:3.7.0
     volumes:
-      - ./out/telemetric/loki:/mnt/config
+      - ./infrastructure/telemetric/loki:/mnt/config
     ports:
       - "127.0.0.1:3100:3100"
     command:
@@ -65,7 +65,7 @@ services:
     ports:
       - "9092:9090"
     volumes:
-      - ./out/telemetric/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infrastructure/telemetric/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
 
   node_exporter:
@@ -73,7 +73,7 @@ services:
     restart: unless-stopped
     volumes:
       - /:/host:ro,rslave
-      - ./out/telemetric/node-textfile:/textfile:ro
+      - ./infrastructure/telemetric/node-textfile:/textfile:ro
       - '/run/dbus/system_bus_socket:/var/run/dbus/system_bus_socket:ro'
     command:
       - '--path.rootfs=/host'
@@ -87,8 +87,8 @@ services:
     environment:
       DB_ALGO: ${POSTGRES_DB_SQL_EXPORT}
     volumes:
-      - ./out/telemetric/sql_exporter/sql_exporter.yml:/etc/sql_exporter/sql_exporter.yml:ro
-      - ./out/telemetric/sql_exporter/collectors:/etc/sql_exporter/collectors:ro
+      - ./infrastructure/telemetric/sql_exporter/sql_exporter.yml:/etc/sql_exporter/sql_exporter.yml:ro
+      - ./infrastructure/telemetric/sql_exporter/collectors:/etc/sql_exporter/collectors:ro
     command:
       - "--config.file=/etc/sql_exporter/sql_exporter.yml"
     ports:
