@@ -5,6 +5,7 @@ import { MarketChart } from './components/MarketChart';
 import { demoCandles } from './model/demo';
 import { initialCode, type Candle, type Parameters } from './model/types';
 import { runPython } from './python/runtime';
+import { calculateMetrics } from './model/metrics';
 import './workspace.css';
 
 interface Props {
@@ -110,6 +111,27 @@ export function Workspace({ user, onSignOut, leaving, error }: Props) {
   const change = first && last && first.close_price !== 0
     ? (last.close_price / first.close_price - 1) * 100 : null;
 
+  const actualByTime = new Map(
+    actualCandles.map(candle => [
+        Date.parse(candle.opened_at),
+        candle.close_price,
+    ])
+  );
+
+  const step = last?.interval === '1h'
+    ? 3600000
+    : 86400000;
+
+  const actualPrices = last
+    ? prediction.map((_, index) =>
+      actualByTime.get(
+        Date.parse(last.opened_at) + (index + 1) * step
+      ) ?? NaN
+    )
+    : [];
+
+  const metrics = calculateMetrics(prediction, actualPrices);
+
   return (
     <div className="at-workspace">
       <header className="at-header">
@@ -151,7 +173,41 @@ export function Workspace({ user, onSignOut, leaving, error }: Props) {
             <button className="at-primary" disabled={busy} onClick={() => void run('forecast')}>Запустить Python ▶</button>
             {busy && <button onClick={() => controller.current?.abort()}>Отменить</button>}
           </div>
-          <section className="at-result"><h2>Результаты</h2><p role="status">{busy ? 'Выполняется запрос…' : message}</p><dl><dt>Время запроса</dt><dd>{elapsed === null ? '—' : `${elapsed.toFixed(0)} мс`}</dd></dl></section>
+	      <section className="at-result">
+			<h2>Результаты</h2>
+
+			<p role="status">
+				{busy ? 'Выполняется запрос…' : message}
+			</p>
+
+			<dl>
+				<dt>Время запроса</dt>
+				<dd>
+					{elapsed === null
+						? '—'
+						: `${elapsed.toFixed(0)} мс`}
+				</dd>
+
+				<dt>MAE</dt>
+				<dd>
+					{metrics?.mae.toFixed(2) ?? '—'}
+				</dd>
+
+				<dt>MAPE</dt>
+				<dd>
+					{metrics?.mape != null
+						? `${metrics.mape.toFixed(2)}%`
+						: '—'}
+				</dd>
+
+				<dt>Сравнено точек</dt>
+				<dd>
+					{metrics
+						? `${metrics.comparedPoints} / ${prediction.length}`
+						: '—'}
+				</dd>
+			</dl>
+		  </section>
         </aside>
       </div>
     </div>
