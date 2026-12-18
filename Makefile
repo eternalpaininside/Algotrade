@@ -110,4 +110,3 @@ algotrade-run:
 	./build/release/algotrade & \
 	go_pid=$$!; \
 	wait "$$go_pid";
-
