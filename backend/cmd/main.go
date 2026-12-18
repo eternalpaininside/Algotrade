@@ -55,7 +55,7 @@ func run(ctx context.Context) error {
 	defer pool.Close()
 
 	logger.Debug("initializing users feature start")
-	users := newUsersFeature(pool)
+	users, auth := newUsersFeature(pool)
 	logger.Debug("initializing users feature complete succesfully")
 
 	logger.Debug("initializing market data start")
@@ -84,6 +84,7 @@ func run(ctx context.Context) error {
 		corehttpserver.ApiVersion1,
 	)
 	router.RegisterRoutes(users.Routes()...)
+	router.RegisterRoutes(auth.Routes()...)
 	router.RegisterRoutes(market.transport.Routes()...)
 	router.RegisterRoutes(forecasthttp.NewHandler(forecast).Routes()...)
 	logger.Debug("routes registration complete")

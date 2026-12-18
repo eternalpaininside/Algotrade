@@ -16,17 +16,12 @@ import (
 	usershttp "github.com/eternalpaininside/Algotrade.git/backend/internal/features/users/transport/http"
 )
 
-func newUsersFeature(
-	pool *postgrepool.ConnectionPool,
-) *usershttp.UserHTTPHandler {
-	repo := userpostgres.NewUserRepository(
-		pool,
-	)
-	service := usersservice.NewUserService(
-		repo,
-	)
+func newUsersFeature(pool *postgrepool.ConnectionPool) (*usershttp.UserHTTPHandler, *usershttp.AuthHandler) {
+	repo := userpostgres.NewUserRepository(pool)
+	service := usersservice.NewUserService(repo)
+	auth := usersservice.NewAuthentication(repo)
 
-	return usershttp.NewUserHTTPHandler(service)
+	return usershttp.NewUserHTTPHandler(service), usershttp.NewAuthHandler(auth)
 }
 
 type marketDataFeature struct {
