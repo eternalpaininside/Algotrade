@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Login } from './Login';
 import { Registration } from './Registration';
 import { currentUser, logout, type User } from './users-api';
+import { Workspace } from './workspace/Workspace';
 import './styles.css';
 
 function App() {
@@ -44,6 +45,17 @@ function App() {
 
   if (!checking && !user && screen === 'registration') {
     return <Registration onSignIn={() => setScreen('login')} />;
+  }
+
+  if (!checking && user) {
+    return (
+        <Workspace
+            user={user}
+            onSignOut={signOut}
+            leaving={leaving}
+            error={error}
+        />
+    );
   }
 
   return (
