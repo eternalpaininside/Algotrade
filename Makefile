@@ -102,10 +102,6 @@ algotrade-build-cpp:
 
 algotrade-build: algotrade-build-go algotrade-build-cpp
 
-./$(FRONT_DIR)/node_modules/.bin/vite $(FRONT_DIR) \
-		--host $(FRONT_HOST) --port $(FRONT_PORT) --strictPort;
-
-
 algotrade-run:
 	@set -e; \
 		if [ ! -x build/release/algotrade ] || \
