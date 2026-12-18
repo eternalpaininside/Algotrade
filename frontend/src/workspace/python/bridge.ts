@@ -1,3 +1,4 @@
+import { apiError, validateRange } from '../api/market';
 import type { Parameters } from '../model/types';
 import type { ForecastResult } from './protocol';
 
@@ -11,6 +12,7 @@ export function validateResult(value: unknown): ForecastResult {
 }
 
 export async function callForecast(payload: string, parameters: Parameters, exchangeId: number, signal: AbortSignal) {
+  validateRange(parameters);
   const input = JSON.parse(payload);
   if (!Number.isInteger(input.horizon) || input.horizon < 1 || input.horizon > 10000 ||
       Boolean(input.model) === Boolean(input.rule)) throw new Error('Некорректные параметры прогноза');
@@ -23,6 +25,7 @@ export async function callForecast(payload: string, parameters: Parameters, exch
       horizon: input.horizon, model: input.model, rule: input.rule,
     }),
   });
-  if (!response.ok) throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+  if (!response.ok) throw await apiError(response);
   return validateResult(await response.json());
 }
+

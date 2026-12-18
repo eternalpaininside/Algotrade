@@ -3,7 +3,7 @@ import { callForecast, validateResult } from './bridge';
 import type { ForecastResult, HostMessage, WorkerMessage } from './protocol';
 
 export function runPython(code: string, parameters: Parameters, exchangeId: number,
-  signal: AbortSignal, log: (text: string) => void): Promise<ForecastResult> {
+  signal: AbortSignal, log: (text: string) => void): Promise<ForecastResult | null> {
   return new Promise((resolve, reject) => {
     if (signal.aborted) { reject(new Error('Запрос отменён')); return; }
     const worker = new Worker(new URL('./python.worker.ts', import.meta.url), { type: 'module' });
@@ -27,7 +27,7 @@ export function runPython(code: string, parameters: Parameters, exchangeId: numb
       if (data.type === 'log') { log(data.text); return; }
       if (data.type === 'error') { fail(new Error(data.error)); return; }
       if (data.type === 'done') {
-        try { const result = validateResult(data.result); cleanup(); resolve(result); }
+        try { const result = data.result === null ? null : validateResult(data.result); cleanup(); resolve(result); }
         catch (error) { fail(error); }
         return;
       }

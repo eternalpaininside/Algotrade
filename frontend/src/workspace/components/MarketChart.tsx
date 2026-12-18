@@ -4,27 +4,38 @@ import type { Candle } from '../model/types';
 interface Props {
   candles: Candle[];
   prediction: number[];
+  actualCandles: Candle[];
 }
 
-export function MarketChart({ candles, prediction }: Props) {
+export function MarketChart({ candles, prediction, actualCandles }: Props) {
   const [hover, setHover] = useState<number | null>(null);
   const [limit, setLimit] = useState(100);
   const visible = candles.slice(-limit);
   if (!visible.length) return <div className="at-empty">Нет свечей за выбранный период</div>;
 
+  const last = visible[visible.length - 1];
+  const interval = last.interval === '1h' ? 3600000 : 86400000;
+  const origin = Date.parse(last.opened_at) + interval;
+  const plotted = [
+    ...visible.map((candle, index) => ({ candle, index })),
+    ...actualCandles.map(candle => ({ candle,
+      index: visible.length + (Date.parse(candle.opened_at) - origin) / interval,
+    })).filter(({ index }) => Number.isInteger(index) && index >= visible.length &&
+      index < visible.length + prediction.length),
+  ];
   const width = 900;
   const height = 510;
   const plotWidth = 810;
   const priceHeight = 350;
-  const prices = visible.flatMap(c => [c.low_price, c.high_price]).concat(prediction);
+  const prices = plotted.flatMap(({ candle: c }) => [c.low_price, c.high_price]).concat(prediction);
   const min = Math.min(...prices);
   const max = Math.max(...prices);
   const range = max - min || 1;
   const step = plotWidth / (visible.length + prediction.length);
   const x = (index: number) => 20 + (index + 0.5) * step;
   const y = (price: number) => 20 + (max - price) / range * priceHeight;
-  const maxVolume = Math.max(1, ...visible.map(c => c.volume));
-  const active = hover === null ? undefined : visible[hover];
+  const maxVolume = Math.max(1, ...plotted.map(({ candle }) => candle.volume));
+  const active = hover === null ? undefined : plotted.find(item => item.index === hover)?.candle;
   const line = [visible[visible.length - 1].close_price, ...prediction]
     .map((price, i) => `${x(visible.length - 1 + i)},${y(price)}`).join(' ');
 
@@ -36,14 +47,15 @@ export function MarketChart({ candles, prediction }: Props) {
             {count} свечей
           </button>
         ))}
-        <span>● Цена　<span className="at-yellow">● Прогноз</span></span>
+        <span>● Цена / факт　<span className="at-yellow">● Прогноз</span></span>
       </div>
       <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Свечной график, объём и прогноз" onMouseLeave={() => setHover(null)}>
         {Array.from({ length: 6 }, (_, i) => {
           const price = min + range * i / 5;
           return <g key={i}><line x1="20" x2="830" y1={y(price)} y2={y(price)} stroke="#243044" /><text x="840" y={y(price) + 4}>{price.toFixed(2)}</text></g>;
         })}
-        {visible.map((candle, i) => {
+        {prediction.length > 0 && <rect x={20 + visible.length * step} y="10" width={prediction.length * step} height="455" fill="#f5d547" opacity="0.045" />}
+        {plotted.map(({ candle, index: i }) => {
           const color = candle.close_price >= candle.open_price ? '#29c98b' : '#f05b70';
           const bodyWidth = Math.max(1, step * 0.65);
           const volumeHeight = candle.volume / maxVolume * 75;
@@ -61,7 +73,7 @@ export function MarketChart({ candles, prediction }: Props) {
         {active && hover !== null && <line x1={x(hover)} x2={x(hover)} y1="10" y2="465" stroke="#9daec2" strokeDasharray="4 4" pointerEvents="none" />}
       </svg>
       <div className="at-ohlc" aria-live="polite">
-        {active ? `${active.opened_at.slice(0, 10)} · O ${active.open_price.toFixed(2)} · H ${active.high_price.toFixed(2)} · L ${active.low_price.toFixed(2)} · C ${active.close_price.toFixed(2)} · V ${active.volume.toFixed(0)}` : 'Наведите курсор на свечу для просмотра OHLCV'}
+        {active ? `${active.opened_at.slice(0, 16).replace("T", " ")} · O ${active.open_price.toFixed(2)} · H ${active.high_price.toFixed(2)} · L ${active.low_price.toFixed(2)} · C ${active.close_price.toFixed(2)} · V ${active.volume.toFixed(0)}` : 'Наведите курсор на свечу для просмотра OHLCV'}
       </div>
     </div>
   );

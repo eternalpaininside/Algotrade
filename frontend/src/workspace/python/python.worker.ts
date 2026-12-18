@@ -1,7 +1,6 @@
 import source from './algotrade.py?raw';
 import type { HostMessage, WorkerMessage } from './protocol';
 
-// A fresh worker is created for each execution. No Python state leaks between runs.
 const scope = self as unknown as {
   postMessage(message: WorkerMessage): void;
   onmessage: ((event: MessageEvent<HostMessage>) => void) | null;
@@ -20,7 +19,7 @@ function forecast_json(payload: string): Promise<string> {
 async function run(code: string) {
   try {
     send({ type: 'log', text: 'Загрузка Python…' });
-    // Pin both loader and runtime to the same release.
+
     const indexURL = 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';
     const url = `${indexURL}pyodide.mjs`;
     const { loadPyodide } = await import(/* @vite-ignore */ url);
@@ -33,7 +32,7 @@ async function run(code: string) {
     await python.runPythonAsync('import sys\nsys.path.insert(0, "/home/pyodide")');
     const value = await python.runPythonAsync(code);
     value?.destroy?.();
-    const json = python.runPython('import json\njson.dumps(result, allow_nan=False)');
+    const json = python.runPython('import json\njson.dumps(globals().get("result"), allow_nan=False)');
     send({ type: 'done', result: JSON.parse(json) });
   } catch (error) {
     send({ type: 'error', error: String(error) });

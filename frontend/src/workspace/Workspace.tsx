@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { User } from '../users-api';
-import { loadCandles } from './api/market';
+import { loadCandles, loadActualCandles, validateRange } from './api/market';
 import { MarketChart } from './components/MarketChart';
 import { demoCandles } from './model/demo';
 import { initialCode, type Candle, type Parameters } from './model/types';
@@ -23,9 +23,14 @@ const defaults: Parameters = {
   window: 14, horizon: 10,
 };
 
+function errorMessage(failure: unknown): string {
+  return failure instanceof Error ? failure.message : String(failure);
+}
+
 export function Workspace({ user, onSignOut, leaving, error }: Props) {
   const [parameters, setParameters] = useState(defaults);
   const [candles, setCandles] = useState<Candle[]>(demoCandles);
+  const [actualCandles, setActualCandles] = useState<Candle[]>([]);
   const [prediction, setPrediction] = useState<number[]>([]);
   const [demo, setDemo] = useState(true);
   const [code, setCode] = useState(initialCode);
@@ -53,10 +58,14 @@ export function Workspace({ user, onSignOut, leaving, error }: Props) {
     controller.current = request;
     setBusy(true);
     setPrediction([]);
+    setActualCandles([]);
     setElapsed(null);
     const start = performance.now();
     try {
+      validateRange(parameters);
       let history = candles;
+      let comparisonWarning = '';
+      let hasForecast = false;
       if (action === 'load' || demo || JSON.stringify(loaded.current) !== JSON.stringify(parameters)) {
         history = (await loadCandles(parameters, request.signal))
           .sort((a, b) => Date.parse(a.opened_at) - Date.parse(b.opened_at));
@@ -68,15 +77,26 @@ export function Workspace({ user, onSignOut, leaving, error }: Props) {
       if (action === 'forecast') {
         const result = await runPython(code, parameters, history[0].exchange_id, request.signal,
           text => setLogs(previous => [...previous.slice(-499), text]));
+        if (result !== null) {
+        hasForecast = true;
         setPrediction(result.predicted_prices);
+        try {
+          const actual = await loadActualCandles(parameters, history[history.length - 1],
+            result.predicted_prices.length, request.signal);
+          setActualCandles(actual.filter(c => c.exchange_id === history[0].exchange_id));
+        } catch (failure) {
+          if (request.signal.aborted) throw failure;
+          comparisonWarning = ' Фактические свечи не загружены: ' + errorMessage(failure);
+        }
         setLogs(previous => [...previous, result.formula_used,
           ...(result.rule_decision ? [JSON.stringify(result.rule_decision)] : [])]);
+        }
       }
-      setMessage(action === 'load' ? 'История загружена' : 'Python-прогноз получен от сервера');
+      setMessage(action === 'load' ? 'История загружена' : hasForecast ? 'Python-прогноз получен от сервера' + comparisonWarning : 'Python выполнен успешно. Прогноз не задан — смотрите логи.');
       setLogs(previous => [...previous, `${new Date().toLocaleTimeString()} — ${action}: OK`]);
       setElapsed(performance.now() - start);
     } catch (failure) {
-      const detail = request.signal.aborted ? 'Запрос отменён' : String(failure);
+      const detail = request.signal.aborted ? 'Запрос отменён' : errorMessage(failure);
       setMessage(detail);
       setLogs(previous => [...previous, detail]);
     } finally {
@@ -105,7 +125,7 @@ export function Workspace({ user, onSignOut, leaving, error }: Props) {
             <strong className="at-price">{last?.close_price.toFixed(2) ?? '—'}</strong>
             <span className={change !== null && change < 0 ? 'at-negative' : 'at-positive'}>{change === null ? '—' : `${change.toFixed(2)}%`}</span>
           </div>
-          <MarketChart candles={candles} prediction={prediction} />
+          <MarketChart candles={candles} prediction={prediction} actualCandles={actualCandles} />
           <div className="at-stats">
             <div><small>Свечей</small><strong>{candles.length}</strong></div>
             <div><small>Прогнозных точек</small><strong>{prediction.length}</strong></div>
@@ -118,7 +138,7 @@ export function Workspace({ user, onSignOut, leaving, error }: Props) {
               <button key={item} aria-pressed={tab === item} onClick={() => setTab(item)}>{({ code: 'Алгоритм', parameters: 'Параметры', logs: 'Логи' })[item]}</button>
             ))}
           </div>
-          {tab === 'code' && <div className="at-editor"><label htmlFor="at-code">Python · алгоритм</label><textarea id="at-code" spellCheck={false} disabled={busy} value={code} onChange={event => setCode(event.target.value)} /><small>Используйте await и сохраните прогноз в переменную result.</small></div>}
+          {tab === 'code' && <div className="at-editor"><label htmlFor="at-code">Python · алгоритм</label><textarea id="at-code" spellCheck={false} disabled={busy} value={code} onChange={event => setCode(event.target.value)} /><small>Для отображения прогноза сохраните его в result. Обычный Python-код может выполняться без result.</small></div>}
           {tab === 'parameters' && <div className="at-fields">
             <label>Тикер<input disabled={busy} value={parameters.symbol} onChange={e => update('symbol', e.target.value)} /></label>
             <label>Интервал<select disabled={busy} value={parameters.interval} onChange={e => update('interval', e.target.value)}><option>1d</option><option>1h</option></select></label>

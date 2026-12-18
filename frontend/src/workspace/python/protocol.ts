@@ -6,7 +6,7 @@ export type ForecastResult = {
 export type WorkerMessage =
   | { type: 'forecast'; id: number; payload: string }
   | { type: 'log'; text: string }
-  | { type: 'done'; result: ForecastResult }
+  | { type: 'done'; result: ForecastResult | null }
   | { type: 'error'; error: string };
 export type HostMessage =
   | { type: 'run'; code: string }
