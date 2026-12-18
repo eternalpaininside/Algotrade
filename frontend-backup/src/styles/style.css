@@ -1,0 +1,808 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+:root {
+    font-family: 'DM Sans', system-ui, -apple-system, Segoe UI, sans-serif;
+    color: #f5f8ff;
+    background: #070d18;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-width: 320px;
+}
+
+button,
+input {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:disabled {
+    cursor: wait;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* Основная структура */
+
+.shell {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.topbar {
+    height: 74px;
+    padding: 0 clamp(24px, 4vw, 70px);
+    border-bottom: 1px solid #1c2738;
+    background: #080e19;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: Manrope, sans-serif;
+    font-size: 23px;
+    font-weight: 800;
+    letter-spacing: -0.9px;
+}
+
+.brand-accent {
+    color: #48a2ff;
+}
+
+.brand-beta {
+    border: 1px solid #244e78;
+    background: #12243a;
+    color: #65b5ff;
+    font-size: 9px;
+    letter-spacing: 1.6px;
+    border-radius: 4px;
+    padding: 5px 7px;
+    margin-left: 4px;
+}
+
+.brand-mark {
+    position: relative;
+    width: 28px;
+    height: 28px;
+    display: inline-block;
+    border: 3px solid #40bafe;
+    border-radius: 8px;
+    transform: rotate(45deg);
+}
+
+.brand-mark span {
+    position: absolute;
+    background: #40bafe;
+    width: 8px;
+    height: 3px;
+    left: 8px;
+    top: 3px;
+}
+
+.brand-mark span:nth-child(2) {
+    left: 3px;
+    top: 12px;
+    width: 11px;
+}
+
+.brand-mark span:nth-child(3) {
+    left: 13px;
+    top: 17px;
+    width: 7px;
+}
+
+.topbar-right {
+    color: #7a8aa0;
+    font-size: 12px;
+    letter-spacing: 0.1px;
+}
+
+.system-indicator {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.system-indicator i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #32d9a1;
+    box-shadow: 0 0 10px #32d9a155;
+}
+
+/* Расположение основных панелей */
+
+.layout {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.14fr) minmax(410px, 0.86fr);
+    min-height: calc(100vh - 74px);
+}
+
+/* Левая панель */
+
+.showcase {
+    background: radial-gradient(
+        ellipse at 42% 52%,
+        #102038 0%,
+        #091424 53%,
+        #090f1b 100%
+    );
+    border-right: 1px solid #1a2a3d;
+    position: relative;
+    padding: 70px clamp(35px, 5.6vw, 108px) 25px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.showcase:before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(#fff 1px, transparent 1px),
+        linear-gradient(90deg, #fff 1px, transparent 1px);
+    background-size: 80px 80px;
+    opacity: 0.014;
+    pointer-events: none;
+}
+
+.showcase-inner {
+    width: min(100%, 735px);
+    margin: auto;
+}
+
+.eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #67aeea;
+    font-size: 11px;
+    letter-spacing: 2.4px;
+    font-weight: 700;
+    margin-bottom: 25px;
+}
+
+.eyebrow-dot {
+    width: 6px;
+    height: 6px;
+    background: #31cafe;
+    border-radius: 50%;
+}
+
+h1 {
+    font-family: Manrope, sans-serif;
+    font-size: clamp(35px, 3.8vw, 60px);
+    letter-spacing: -2.5px;
+    line-height: 1.16;
+    margin: 0;
+    font-weight: 800;
+}
+
+h1 span {
+    background: linear-gradient(95deg, #64c4ff, #4776f4);
+    color: transparent;
+    background-clip: text;
+}
+
+.hero-copy {
+    font-size: 15px;
+    line-height: 1.9;
+    max-width: 530px;
+    color: #91a0b6;
+    margin: 22px 0 40px;
+}
+
+/* Карточка с графиком */
+
+.chart-card {
+    background: linear-gradient(180deg, #0d1a2b 0%, #0b1523 100%);
+    border: 1px solid #273851;
+    border-radius: 15px;
+    padding: 22px 26px 15px;
+    box-shadow: 0 16px 70px #00000036;
+    position: relative;
+}
+
+.chart-top,
+.chart-top > div {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.chart-top {
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.chart-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #25d3a3;
+}
+
+.chart-tiny {
+    font-weight: 400;
+    color: #697c97;
+    font-size: 11px;
+    margin-left: 4px;
+}
+
+.market-pill {
+    border-radius: 5px;
+    background: #142b40;
+    color: #6baddf;
+    font-size: 9px;
+    letter-spacing: 1px;
+    padding: 7px 10px;
+}
+
+.chart-numbers {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-top: 22px;
+}
+
+.chart-numbers strong {
+    font-family: Manrope, sans-serif;
+    font-size: 29px;
+    letter-spacing: -1px;
+}
+
+.chart-numbers span {
+    font-size: 12px;
+    color: #37d8a4;
+    font-weight: 700;
+}
+
+.market-chart {
+    display: block;
+    width: 100%;
+    margin-top: 5px;
+}
+
+.chart-bottom {
+    display: flex;
+    justify-content: space-between;
+    color: #61738e;
+    font-size: 10px;
+    letter-spacing: 1px;
+}
+
+.chart-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin-top: 22px;
+    border-top: 1px solid #233249;
+    padding-top: 20px;
+    gap: 16px;
+}
+
+.chart-stats > div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.chart-stats small {
+    font-size: 9px;
+    letter-spacing: 1.3px;
+    color: #798ca6;
+}
+
+.chart-stats b {
+    font-size: 18px;
+    font-family: Manrope, sans-serif;
+}
+
+.chart-stats .positive {
+    color: #35d5a1;
+}
+
+.chart-disclaimer {
+    font-size: 10px;
+    color: #63738b;
+    margin: 18px 0 0;
+}
+
+/* Преимущества платформы */
+
+.selling-points {
+    display: flex;
+    gap: 40px;
+    margin-top: 35px;
+}
+
+.selling-points > div {
+    display: flex;
+    gap: 13px;
+    align-items: flex-start;
+}
+
+.benefit-icon {
+    display: grid;
+    place-items: center;
+    width: 37px;
+    height: 37px;
+    flex-shrink: 0;
+    border-radius: 9px;
+    background: #102d46;
+    color: #51b0ff;
+}
+
+.selling-points b {
+    display: block;
+    font-size: 12px;
+    margin: 2px 0 6px;
+}
+
+.selling-points small {
+    display: block;
+    color: #8091a9;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.showcase-footer {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    margin-top: 60px;
+    color: #51627a;
+    font-size: 11px;
+}
+
+/* Правая панель авторизации */
+
+.auth-side {
+    background: #0b111c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 65px clamp(30px, 5vw, 95px) 24px;
+    flex-direction: column;
+}
+
+.auth-content {
+    width: min(100%, 420px);
+    margin: auto;
+}
+
+.auth-symbol {
+    width: 56px;
+    height: 56px;
+    display: grid;
+    place-items: center;
+    color: #5eafff;
+    background: #102841;
+    border: 1px solid #26476b;
+    border-radius: 15px;
+    margin-bottom: 35px;
+}
+
+.auth-kicker {
+    color: #559ee9;
+    font-size: 11px;
+    letter-spacing: 2.2px;
+    font-weight: 800;
+    margin: 0 0 12px;
+}
+
+.auth-content h2 {
+    font-family: Manrope, sans-serif;
+    font-size: 31px;
+    letter-spacing: -1.1px;
+    margin: 0;
+    font-weight: 800;
+}
+
+.auth-subtitle {
+    color: #8796ad;
+    font-size: 13px;
+    line-height: 1.8;
+    margin: 13px 0 32px;
+}
+
+/* Переключение между входом и регистрацией */
+
+.tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid #243246;
+    margin-bottom: 31px;
+}
+
+.tab {
+    height: 47px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: #7889a1;
+    font-weight: 700;
+    font-size: 13px;
+}
+
+.tab.active {
+    border-color: #388eff;
+    color: #eaf4ff;
+}
+
+.tab:focus-visible,
+.text-action:focus-visible,
+.show-password:focus-visible {
+    outline: 2px solid #4ca9ff;
+    outline-offset: 3px;
+}
+
+/* Поля ввода */
+
+.field {
+    margin-bottom: 20px;
+}
+
+.field > label,
+.field-label label {
+    display: block;
+    font-size: 12px;
+    color: #b9c9de;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.field input {
+    width: 100%;
+    height: 50px;
+    border-radius: 8px;
+    border: 1px solid #2a394f;
+    background: #101b2c;
+    color: #f4f8ff;
+    padding: 0 15px;
+    outline: none;
+    transition: box-shadow 0.16s, border-color 0.16s;
+    font-size: 13px;
+}
+
+.field input::placeholder {
+    color: #667990;
+}
+
+.field input:focus {
+    border-color: #3e9bff;
+    box-shadow: 0 0 0 3px #3e9bff18;
+}
+
+/* Поле пароля */
+
+.password-wrap {
+    position: relative;
+}
+
+.password-wrap input {
+    padding-right: 49px;
+}
+
+.show-password {
+    position: absolute;
+    right: 9px;
+    top: 7px;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: transparent;
+    color: #7a8da7;
+}
+
+.show-password:hover {
+    color: #c6dfff;
+}
+
+/* Дополнительные параметры формы */
+
+.form-options {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 1px 0 26px;
+}
+
+.remember {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: #91a1b7;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.remember input {
+    accent-color: #348efa;
+    width: 15px;
+    height: 15px;
+    margin: 0;
+}
+
+/* Кнопка отправки */
+
+.primary-button {
+    width: 100%;
+    height: 52px;
+    border: 0;
+    border-radius: 8px;
+    background: linear-gradient(105deg, #1373ed, #278dff);
+    box-shadow: 0 9px 24px #0573ef29;
+    color: white;
+    font-weight: 700;
+    font-size: 13px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: center;
+    transition: filter 0.15s, transform 0.15s;
+}
+
+.primary-button:hover:not(:disabled) {
+    filter: brightness(1.13);
+    transform: translateY(-1px);
+}
+
+.primary-button:disabled {
+    opacity: 0.6;
+}
+
+/* Ссылки и сообщения */
+
+.bottom-message {
+    text-align: center;
+    margin-top: 26px;
+    font-size: 12px;
+    color: #7e90a8;
+}
+
+.text-action {
+    border: 0;
+    background: transparent;
+    color: #69b1ff;
+    padding: 0 0 0 3px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.text-action:hover {
+    text-decoration: underline;
+}
+
+.form-message {
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 12px;
+    line-height: 1.6;
+    margin: -5px 0 18px;
+    display: flex;
+    gap: 9px;
+}
+
+.form-message.error {
+    background: #311921;
+    border: 1px solid #743743;
+    color: #ffb7c1;
+}
+
+.form-message.success {
+    background: #102e27;
+    border: 1px solid #286453;
+    color: #99efd0;
+}
+
+/* Информация о безопасности */
+
+.auth-security {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    line-height: 1.7;
+    font-size: 11px;
+    color: #62748c;
+    border-top: 1px solid #203044;
+    padding-top: 23px;
+    margin-top: 46px;
+}
+
+.auth-security svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.auth-footer {
+    color: #52647e;
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 10px;
+    margin-top: 45px;
+}
+
+.auth-footer span + span {
+    text-align: right;
+}
+
+/* Адаптация для экранов до 1100px */
+
+@media (max-width: 1100px) {
+    .layout {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .showcase {
+        padding: 55px 35px;
+    }
+
+    .auth-side {
+        padding: 45px 35px 22px;
+    }
+
+    .selling-points {
+        gap: 16px;
+    }
+
+    .showcase-footer {
+        margin-top: 36px;
+    }
+}
+
+/* Адаптация для планшетов */
+
+@media (max-width: 850px) {
+    .layout {
+        grid-template-columns: 1fr;
+    }
+
+    .showcase {
+        padding: 55px 25px 42px;
+        border-right: 0;
+        border-bottom: 1px solid #203044;
+    }
+
+    .showcase-inner {
+        max-width: 670px;
+    }
+
+    .showcase-footer {
+        max-width: 670px;
+        margin: 40px auto 0;
+    }
+
+    .auth-side {
+        padding: 62px 24px 25px;
+    }
+
+    .auth-content {
+        max-width: 450px;
+    }
+
+    .auth-footer {
+        max-width: 450px;
+    }
+}
+
+/* Адаптация для телефонов */
+
+@media (max-width: 520px) {
+    .topbar {
+        height: 65px;
+        padding: 0 20px;
+    }
+
+    .brand {
+        font-size: 20px;
+    }
+
+    .topbar-right {
+        display: none;
+    }
+
+    .layout {
+        min-height: calc(100vh - 65px);
+    }
+
+    .showcase {
+        padding: 40px 20px 34px;
+    }
+
+    .eyebrow {
+        letter-spacing: 1.5px;
+        font-size: 10px;
+    }
+
+    h1 {
+        font-size: 34px;
+        letter-spacing: -1.8px;
+    }
+
+    .hero-copy {
+        font-size: 13px;
+        margin: 18px 0 29px;
+    }
+
+    .chart-card {
+        padding: 15px;
+    }
+
+    .chart-numbers strong {
+        font-size: 24px;
+    }
+
+    .chart-stats {
+        gap: 8px;
+    }
+
+    .chart-stats b {
+        font-size: 14px;
+    }
+
+    .chart-stats small {
+        font-size: 8px;
+    }
+
+    .selling-points {
+        flex-direction: column;
+        gap: 18px;
+    }
+
+    .showcase-footer {
+        margin-top: 30px;
+    }
+
+    .showcase-footer span {
+        display: none;
+    }
+
+    .auth-side {
+        padding: 45px 23px 24px;
+    }
+
+    .auth-content h2 {
+        font-size: 28px;
+    }
+
+    .auth-symbol {
+        margin-bottom: 25px;
+    }
+
+    .auth-footer {
+        font-size: 10px;
+    }
+}
