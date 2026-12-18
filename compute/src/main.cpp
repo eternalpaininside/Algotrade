@@ -1,16 +1,58 @@
 #include "forecast.h"
-#include <algorithm>
-#include <cmath>
 #include <iomanip>
 #include <iostream>
-#include <optional>
 #include <vector>
 
-using std::abs;
 using std::cin;
 using std::cout;
-using std::endl;
 using std::vector;
+
+namespace {
+
+ForecastFormula ReadFormula(const string& question) {
+  int choice = 0;
+  cout << question;
+  cin >> choice;
+
+  if (!cin || choice < 1 || choice > 5) {
+    return ForecastFormula::Invalid;
+  }
+
+  switch (choice) {
+  case 1:
+    return ForecastFormula::SMA;
+  case 2:
+    return ForecastFormula::Momentum;
+  case 3:
+    return ForecastFormula::EMA;
+  case 4:
+    return ForecastFormula::LinearTrend;
+  case 5:
+    return ForecastFormula::Mixed;
+  default:
+    return ForecastFormula::Invalid;
+  }
+}
+
+string GetFormulaName(const ForecastFormula formula) {
+  switch (formula) {
+  case ForecastFormula::Invalid:
+    return "Invalid";
+  case ForecastFormula::SMA:
+    return "SMA";
+  case ForecastFormula::Momentum:
+    return "Momentum";
+  case ForecastFormula::EMA:
+    return "EMA";
+  case ForecastFormula::LinearTrend:
+    return "LinearTrend";
+  case ForecastFormula::Mixed:
+    return "Mixed";
+  }
+  return "Unknown";
+}
+
+} // namespace
 
 int main() {
   setlocale(LC_ALL, "RU");
@@ -22,177 +64,145 @@ int main() {
   };
 
   size_t window = 4;
-  const double alpha = 0.5;
+  double alpha = 0.5;
+  size_t forecast_steps = 3;
+  size_t lookback_steps = 3;
+  double decline_threshold_percent = 2.0;
 
-  vector<double> coefficients(4);
-
-  cout << "Введите коэффициенты в порядке Momentum, SMA, EMA, Trend. "
-    << "Их сумма должна быть 1:\n";
-
-  for (double& coefficient : coefficients) {
-    if (!(cin >> coefficient)) {
-      std::cerr << "Не удалось прочитать коэффициент\n";
-      return 1;
-    }
-  }
-
-  const vector<ForecastResult> momentum_results =
-    Calculate_Momentum(prices, window);
-
-  const vector<double> sma_predictions =
-    Calculate_SMA(prices, window);
-
-  const vector<double> ema_predictions =
-    Calculate_EMA(prices, alpha);
-
-  const vector<double> trend_predictions =
-    Calculate_linear_trend(prices, window);
-
-  const vector<ForecastResult> mixed_results =
-    Calculate_mixed(prices, window, alpha, coefficients);
-
-  if (mixed_results.empty()) {
-    std::cerr << "Не удалось рассчитать смешанный прогноз. "
-      "Проверь коэффициенты и параметры.\n";
+  cout << "Размер окна (не меньше 2, не больше числа цен): ";
+  if (!(cin >> window) || window < 2 || window >= prices.size()) {
+    std::cerr << "Для этого расчета окно должно быть от 2 до количества цен минус 1\n";
     return 1;
   }
 
-  vector<ForecastResult> sma_results;
-  vector<ForecastResult> ema_results;
-  vector<ForecastResult> trend_results;
-
-  for (size_t i = window; i < prices.size(); ++i) {
-    const double sma_price = sma_predictions[i - window];
-
-    sma_results.push_back({
-        i,
-        sma_price,
-        prices[i],
-        sma_price - prices[i]
-      });
+  cout << "Параметр alpha от 0 до 1 (для EMA): ";
+  if (!(cin >> alpha) || !std::isfinite(alpha) || alpha <= 0 || alpha > 1) {
+    std::cerr << "Alpha должен быть больше 0 и не больше 1\n";
+    return 1;
   }
 
-  for (size_t i = 1; i < prices.size(); ++i) {
-    const double ema_price = ema_predictions[i - 1];
-
-    ema_results.push_back({
-        i,
-        ema_price,
-        prices[i],
-        ema_price - prices[i]
-      });
+  vector<double> coefficients(4);
+  cout << "Введите коэффициенты Momentum, SMA, EMA, Trend. Их сумма должна быть 1:\n";
+  double coefficient_sum = 0;
+  for (double& coefficient : coefficients) {
+    if (!(cin >> coefficient) || !std::isfinite(coefficient) ||
+        coefficient < 0 || coefficient > 1) {
+      std::cerr << "Каждый коэффициент должен быть числом от 0 до 1\n";
+      return 1;
+    }
+    coefficient_sum += coefficient;
+  }
+  if (std::abs(coefficient_sum - 1.0) > 1e-9) {
+    std::cerr << "Сумма коэффициентов должна быть равна 1\n";
+    return 1;
   }
 
-  for (size_t i = window; i < prices.size(); ++i) {
-    const double trend_price = trend_predictions[i - window];
-
-    trend_results.push_back({
-        i,
-        trend_price,
-        prices[i],
-        trend_price - prices[i]
-      });
+  cout << "Сколько будущих шагов рассчитать? ";
+  if (!(cin >> forecast_steps) || forecast_steps == 0) {
+    std::cerr << "Количество шагов должно быть больше нуля\n";
+    return 1;
   }
+
+  cout << "За сколько последних интервалов проверять падение? ";
+  if (!(cin >> lookback_steps) || lookback_steps == 0) {
+    std::cerr << "Количество интервалов должно быть больше нуля\n";
+    return 1;
+  }
+
+  cout << "Порог падения в процентах (например, 2): ";
+  if (!(cin >> decline_threshold_percent) || !std::isfinite(decline_threshold_percent) ||
+      decline_threshold_percent < 0) {
+    std::cerr << "Порог должен быть числом не меньше нуля\n";
+    return 1;
+  }
+
+  cout << "Формула при выполнении IF: 1 SMA, 2 Momentum, 3 EMA, 4 Trend, 5 Mixed\n";
+  const ForecastFormula if_formula = ReadFormula("Введите номер формулы: ");
+  cout << "Формула для ELSE: 1 SMA, 2 Momentum, 3 EMA, 4 Trend, 5 Mixed\n";
+  const ForecastFormula else_formula = ReadFormula("Введите номер формулы: ");
+  if (if_formula == ForecastFormula::Invalid || else_formula == ForecastFormula::Invalid) {
+    std::cerr << "Нужно ввести номер формулы от 1 до 5\n";
+    return 1;
+  }
+
+  const ForecastSettings if_settings{if_formula, window, alpha, coefficients};
+  const ForecastSettings else_settings{else_formula, window, alpha, coefficients};
+  const IfElseRule rule{
+    lookback_steps,
+    decline_threshold_percent,
+    if_settings,
+    else_settings
+  };
+
+  const vector<ForecastResult> momentum_results = Calculate_Momentum(prices, window);
+  const vector<ForecastResult> sma_results = Calculate_SMA(prices, window);
+  const vector<ForecastResult> ema_results = Calculate_EMA(prices, alpha);
+  const vector<ForecastResult> trend_results = Calculate_linear_trend(prices, window);
+  const vector<ForecastResult> mixed_results =
+    Calculate_mixed(prices, window, alpha, coefficients);
+  const vector<ForecastResult> rule_results = Calculate_IfElse(prices, rule);
 
   cout << "Window = " << window << '\n';
   cout << "Alpha = " << alpha << '\n';
+  cout << "Forecast steps = " << forecast_steps << '\n';
+  cout << "Rule: if change over " << lookback_steps << " intervals <= -"
+    << decline_threshold_percent << "% then " << GetFormulaName(if_formula)
+    << ", else " << GetFormulaName(else_formula) << '\n';
+  cout << "Weights Momentum/SMA/EMA/Trend = "
+    << coefficients[0] << " / " << coefficients[1] << " / "
+    << coefficients[2] << " / " << coefficients[3] << '\n';
+
   cout << "------------\n";
-
-  for (const auto& i : prices) {
-    cout << i << " ";
+  for (const auto& price : prices) {
+    cout << price << " ";
   }
-
   cout << "\n------------\n";
 
-  cout << std::left << std::setw(10) << "Target"
+  cout << std::fixed << std::setprecision(2);
+  cout << std::left << std::setw(10) << "Origin"
+    << std::setw(10) << "Target"
     << std::right << std::setw(10) << "Actual"
     << std::setw(12) << "Momentum"
     << std::setw(10) << "SMA"
     << std::setw(10) << "EMA"
     << std::setw(10) << "Trend"
     << std::setw(12) << "Mixed"
-    << std::setw(17) << "Momentum error"
-    << std::setw(12) << "SMA error"
-    << std::setw(12) << "EMA error"
-    << std::setw(13) << "Trend error"
-    << std::setw(12) << "Mixed error" << '\n';
-
-  cout << std::fixed << std::setprecision(2);
+    << std::setw(17) << "Momentum diff"
+    << std::setw(12) << "SMA diff"
+    << std::setw(12) << "EMA diff"
+    << std::setw(13) << "Trend diff"
+    << std::setw(12) << "Mixed diff" << '\n';
 
   for (size_t i = 0; i < prices.size(); ++i) {
-    cout << std::left << std::setw(10) << i
-      << std::right << std::setw(10) << prices[i];
-
-    if (i >= window) {
-      cout << std::setw(12)
-        << momentum_results[i - window].predicted_price;
-    } else {
-      cout << std::setw(12) << "";
-    }
-
-    if (i >= window) {
-      cout << std::setw(10)
-        << sma_results[i - window].predicted_price;
-    } else {
-      cout << std::setw(10) << "";
-    }
-
+    cout << std::left;
     if (i >= 1) {
-      cout << std::setw(10)
-        << ema_results[i - 1].predicted_price;
+      cout << std::setw(10) << i - 1;
     } else {
       cout << std::setw(10) << "";
     }
+    cout << std::setw(10) << i << std::right << std::setw(10) << prices[i];
 
-    if (i >= window) {
-      cout << std::setw(10)
-        << trend_results[i - window].predicted_price;
-    } else {
-      cout << std::setw(10) << "";
-    }
+    if (i >= window) cout << std::setw(12) << momentum_results[i - window].predicted_price;
+    else cout << std::setw(12) << "";
+    if (i >= window) cout << std::setw(10) << sma_results[i - window].predicted_price;
+    else cout << std::setw(10) << "";
+    if (i >= 1) cout << std::setw(10) << ema_results[i - 1].predicted_price;
+    else cout << std::setw(10) << "";
+    if (i >= window) cout << std::setw(10) << trend_results[i - window].predicted_price;
+    else cout << std::setw(10) << "";
+    if (i >= window) cout << std::setw(12) << mixed_results[i - window].predicted_price;
+    else cout << std::setw(12) << "";
 
-    if (i >= window) {
-      cout << std::setw(12)
-        << mixed_results[i - window].predicted_price;
-    } else {
-      cout << std::setw(12) << "";
-    }
-
-    if (i >= window) {
-      cout << std::setw(17)
-        << momentum_results[i - window].error;
-    } else {
-      cout << std::setw(17) << "";
-    }
-
-    if (i >= window) {
-      cout << std::setw(12)
-        << sma_results[i - window].error;
-    } else {
-      cout << std::setw(12) << "";
-    }
-
-    if (i >= 1) {
-      cout << std::setw(12)
-        << ema_results[i - 1].error;
-    } else {
-      cout << std::setw(12) << "";
-    }
-
-    if (i >= window) {
-      cout << std::setw(13)
-        << trend_results[i - window].error;
-    } else {
-      cout << std::setw(13) << "";
-    }
-
-    if (i >= window) {
-      cout << std::setw(12)
-        << mixed_results[i - window].error;
-    } else {
-      cout << std::setw(12) << "";
-    }
-
+    if (i >= window) cout << std::setw(17) << momentum_results[i - window].difference;
+    else cout << std::setw(17) << "";
+    if (i >= window) cout << std::setw(12) << sma_results[i - window].difference;
+    else cout << std::setw(12) << "";
+    if (i >= 1) cout << std::setw(12) << ema_results[i - 1].difference;
+    else cout << std::setw(12) << "";
+    if (i >= window) cout << std::setw(13) << trend_results[i - window].difference;
+    else cout << std::setw(13) << "";
+    if (i >= window) cout << std::setw(12) << mixed_results[i - window].difference;
+    else cout << std::setw(12) << "";
     cout << '\n';
   }
 
@@ -201,35 +211,33 @@ int main() {
   const auto ema_mae = Calculate_MAE(ema_results, window);
   const auto trend_mae = Calculate_MAE(trend_results, window);
   const auto mixed_mae = Calculate_MAE(mixed_results, window);
+  const auto rule_mae = Calculate_MAE(rule_results, 0);
 
-  if (momentum_mae.has_value()) {
-    cout << "MAE Momentum = " << *momentum_mae << '\n';
-  } else {
-    cout << "MAE Momentum посчитать невозможно\n";
+  if (momentum_mae) cout << "MAE Momentum = " << *momentum_mae << '\n';
+  else cout << "MAE Momentum посчитать невозможно\n";
+  if (sma_mae) cout << "MAE SMA = " << *sma_mae << '\n';
+  else cout << "MAE SMA посчитать невозможно\n";
+  if (ema_mae) cout << "MAE EMA = " << *ema_mae << '\n';
+  else cout << "MAE EMA посчитать невозможно\n";
+  if (trend_mae) cout << "MAE Trend = " << *trend_mae << '\n';
+  else cout << "MAE Trend посчитать невозможно\n";
+  if (mixed_mae) cout << "MAE Mixed = " << *mixed_mae << '\n';
+  else cout << "MAE Mixed посчитать невозможно\n";
+  if (rule_mae) cout << "MAE пользовательского IF/ELSE = " << *rule_mae << '\n';
+  else cout << "MAE пользовательского IF/ELSE посчитать невозможно\n";
+
+  const auto rule_forecast = Forecast_IfElse(prices, rule, forecast_steps);
+  if (!rule_forecast.has_value()) {
+    std::cerr << "Не удалось применить правило. Проверьте параметры и количество данных\n";
+    return 1;
   }
 
-  if (sma_mae.has_value()) {
-    cout << "MAE SMA = " << *sma_mae << '\n';
-  } else {
-    cout << "MAE SMA посчитать невозможно\n";
-  }
-
-  if (ema_mae.has_value()) {
-    cout << "MAE EMA = " << *ema_mae << '\n';
-  } else {
-    cout << "MAE EMA посчитать невозможно\n";
-  }
-
-  if (trend_mae.has_value()) {
-    cout << "MAE Trend = " << *trend_mae << '\n';
-  } else {
-    cout << "MAE Trend посчитать невозможно\n";
-  }
-
-  if (mixed_mae.has_value()) {
-    cout << "MAE Mixed = " << *mixed_mae << '\n';
-  } else {
-    cout << "MAE Mixed посчитать невозможно\n";
+  cout << "\nИзменение за период: " << rule_forecast->change_percent << "%\n";
+  cout << "Условие IF выполнено: " << (rule_forecast->condition_met ? "да" : "нет") << '\n';
+  cout << "Выбрана формула: " << rule_forecast->formula_used << '\n';
+  cout << "Будущие значения:\n";
+  for (size_t i = 0; i < rule_forecast->predicted_prices.size(); ++i) {
+    cout << "Шаг " << i + 1 << ": " << rule_forecast->predicted_prices[i] << '\n';
   }
 
   cout << "\n------------\n";
