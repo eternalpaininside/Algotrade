@@ -7,6 +7,7 @@ import (
 
 	"github.com/eternalpaininside/Algotrade.git/backend/internal/core/domain"
 	coreerrors "github.com/eternalpaininside/Algotrade.git/backend/internal/core/errors"
+	forecastv1 "github.com/eternalpaininside/Algotrade.git/proto/forecast/v1"
 )
 
 type CandleReader interface {
@@ -18,22 +19,21 @@ type CandleReader interface {
 	) ([]domain.Candle, error)
 }
 
-type SMAClient interface {
-	ForecastSMA(
+type ForecastClient interface {
+	Forecast(
 		ctx context.Context,
-		prices []float64,
-		window, horizon uint32,
-	) ([]float64, error)
+		request *forecastv1.ForecastRequest,
+	) (*forecastv1.ForecastResponse, error)
 }
 
 type Service struct {
 	candles CandleReader
-	client  SMAClient
+	client  ForecastClient
 }
 
 func NewService(
 	candles CandleReader,
-	client SMAClient,
+	client ForecastClient,
 ) *Service {
 	return &Service{
 		candles: candles,
@@ -41,24 +41,32 @@ func NewService(
 	}
 }
 
-type SMARequest struct {
+type ForecastRequest struct {
 	ExchangeID int64
 	Symbol     string
 	Interval   string
 	From       time.Time
 	To         time.Time
-	Window     uint32
 	Horizon    uint32
+
+	Model *forecastv1.ModelSettings
+	Rule  *forecastv1.IfElseRule
 }
 
-func (s *Service) ForecastSMA(
+func (s *Service) Forecast(
 	ctx context.Context,
-	request SMARequest,
-) ([]float64, error) {
-	if request.Window == 0 ||
-		request.Horizon == 0 {
+	request ForecastRequest,
+) (*forecastv1.ForecastResponse, error) {
+	if request.Horizon == 0 {
 		return nil, fmt.Errorf(
-			"window and horizon must be positive: %w",
+			"horizon must be positive: %w",
+			coreerrors.ErrInvalidArgument,
+		)
+	}
+
+	if (request.Model == nil) == (request.Rule == nil) {
+		return nil, fmt.Errorf(
+			"exactly one model or rule must be specified: %w",
 			coreerrors.ErrInvalidArgument,
 		)
 	}
@@ -73,37 +81,48 @@ func (s *Service) ForecastSMA(
 	)
 	if err != nil {
 		return nil, fmt.Errorf(
-			"get candles for SMA forecast: %w",
+			"get candles for forecast: %w",
 			err,
 		)
 	}
 
-	if uint64(request.Window) > uint64(len(candles)) {
+	if len(candles) == 0 {
 		return nil, fmt.Errorf(
-			"SMA window %d exceeds available canlde count %d: %w",
-			request.Window,
-			len(candles),
+			"no candles available: %w",
 			coreerrors.ErrInvalidArgument,
 		)
 	}
 
 	prices := make([]float64, 0, len(candles))
+
 	for _, candle := range candles {
 		prices = append(prices, candle.ClosePrice)
 	}
 
-	predictions, err := s.client.ForecastSMA(
-		ctx,
-		prices,
-		request.Window,
-		request.Horizon,
-	)
+	grpcRequest := &forecastv1.ForecastRequest{
+		Prices:  prices,
+		Horizon: request.Horizon,
+	}
+
+	switch {
+	case request.Model != nil:
+		grpcRequest.Strategy = &forecastv1.ForecastRequest_Model{
+			Model: request.Model,
+		}
+
+	case request.Rule != nil:
+		grpcRequest.Strategy = &forecastv1.ForecastRequest_Rule{
+			Rule: request.Rule,
+		}
+	}
+
+	result, err := s.client.Forecast(ctx, grpcRequest)
 	if err != nil {
 		return nil, fmt.Errorf(
-			"calculate SMA forecast: %w",
+			"calculate forecast: %w",
 			err,
 		)
 	}
 
-	return predictions, nil
+	return result, nil
 }

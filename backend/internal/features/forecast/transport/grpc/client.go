@@ -41,36 +41,23 @@ func (c *Client) Close() error {
 	return c.conn.Close()
 }
 
-func (c *Client) ForecastSMA(
+func (c *Client) Forecast(
 	ctx context.Context,
-	prices []float64,
-	window, horizon uint32,
-) ([]float64, error) {
+	request *forecastv1.ForecastRequest,
+) (*forecastv1.ForecastResponse, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
 
 	response, err := c.service.Forecast(
 		ctx,
-		&forecastv1.ForecastRequest{
-			Prices:  prices,
-			Horizon: horizon,
-			Strategy: &forecastv1.ForecastRequest_Model{
-				Model: &forecastv1.ModelSettings{
-					Formula: &forecastv1.ModelSettings_Sma{
-						Sma: &forecastv1.WindowSettings{
-							Window: window,
-						},
-					},
-				},
-			},
-		},
+		request,
 	)
 	if err != nil {
 		return nil, fmt.Errorf(
-			"forecast SMA: %w",
+			"calculate forecast: %w",
 			err,
 		)
 	}
 
-	return response.GetPredictedPrices(), nil
+	return response, nil
 }

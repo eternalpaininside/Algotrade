@@ -10,7 +10,7 @@ import (
 )
 
 type Config struct {
-	Address string `envconfig:"ADDR" required:"true"`
+	Address string        `envconfig:"ADDR" required:"true"`
 	Timeout time.Duration `envconfig:"TIMEOUT" default:"3s"`
 }
 
@@ -32,7 +32,7 @@ func NewConfig() (Config, error) {
 			"gRPC forecast address must be not empty",
 		)
 	}
-	
+
 	if config.Timeout <= 0 {
 		return Config{}, errors.New(
 			"gRPC request timeout must be positive",

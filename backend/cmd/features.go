@@ -56,6 +56,7 @@ func newMarketDataFeature(
 	service := marketservice.NewMarketDataService(
 		client,
 		repo,
+		exchangeID,
 	)
 
 	return marketDataFeature{
