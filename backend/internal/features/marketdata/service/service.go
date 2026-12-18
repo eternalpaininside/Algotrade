@@ -10,6 +10,7 @@ import (
 type MarketDataService struct {
 	source CandleSource
 	repository CandleRepository
+	exchangeID int64
 }
 
 type CandleSource interface {
@@ -36,9 +37,11 @@ type CandleRepository interface {
 func NewMarketDataService(
 	source CandleSource,
 	repository CandleRepository,
+	exchangeID int64,
 ) *MarketDataService {
 	return &MarketDataService{
 		source: source,
 		repository: repository,
+		exchangeID: exchangeID,
 	}
 }

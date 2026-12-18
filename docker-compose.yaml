@@ -20,11 +20,88 @@ services:
     container_name: algotrade-postgres-port-forwarder
     command: tcp-listen:5432,fork,reuseaddr tcp-connect:algotrade-postgres:5432
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:5435:5432"
     depends_on:
       - algotrade-postgres
 
+  grafana:
+    image: grafana/grafana:13.3
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
+    volumes:
+      - ./out/telemetric/grafana/data/grafana-datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3030:3000"
+    depends_on:
+      - loki
+
+  alloy:
+    image: grafana/alloy:v1.22.0
+    volumes:
+      - ./out/telemetric/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - alloy-data:/var/lib/alloy/data
+      - ./out/logs:/var/log/app_logs:ro
+    ports:
+      - "127.0.0.1:12345:12345"
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+
+  loki:
+    image: grafana/loki:3.7.0
+    volumes:
+      - ./out/telemetric/loki:/mnt/config
+    ports:
+      - "127.0.0.1:3100:3100"
+    command:
+      - -config.file=/mnt/config/loki-config.yaml
+
+  prometheus:
+    image: prom/prometheus
+    ports:
+      - "9092:9090"
+    volumes:
+      - ./out/telemetric/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+
+  node_exporter:
+    image: quay.io/prometheus/node-exporter:latest
+    restart: unless-stopped
+    volumes:
+      - /:/host:ro,rslave
+      - ./out/telemetric/node-textfile:/textfile:ro
+      - '/run/dbus/system_bus_socket:/var/run/dbus/system_bus_socket:ro'
+    command:
+      - '--path.rootfs=/host'
+      - '--collector.textfile.directory=/textfile'
+      - '--collector.systemd'
+    ports:
+      - "9110:9100"
+
+  sql_exporter:
+    image: burningalchemist/sql_exporter:0.24
+    environment:
+      DB_ALGO: ${POSTGRES_DB_SQL_EXPORT}
+    volumes:
+      - ./out/telemetric/sql_exporter/sql_exporter.yml:/etc/sql_exporter/sql_exporter.yml:ro
+      - ./out/telemetric/sql_exporter/collectors:/etc/sql_exporter/collectors:ro
+    command:
+      - "--config.file=/etc/sql_exporter/sql_exporter.yml"
+    ports:
+      - "9400:9399"
+
 
   application:
-    build: ./backend/cmd/
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     container_name: application-container
+
+volumes:
+  alloy-data:
+  grafana-data:
+  prometheus_data:

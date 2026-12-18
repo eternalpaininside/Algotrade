@@ -12,14 +12,15 @@ import (
 	response "github.com/eternalpaininside/Algotrade.git/backend/internal/core/transport/http/response"
 	server "github.com/eternalpaininside/Algotrade.git/backend/internal/core/transport/http/server"
 	forecastservice "github.com/eternalpaininside/Algotrade.git/backend/internal/features/forecast/service"
+	forecastv1 "github.com/eternalpaininside/Algotrade.git/proto/forecast/v1"
 	"go.uber.org/zap"
 )
 
 type ForecastService interface {
-	ForecastSMA(
+	Forecast(
 		ctx context.Context,
-		request forecastservice.SMARequest,
-	) ([]float64, error)
+		request forecastservice.ForecastRequest,
+	) (*forecastv1.ForecastResponse, error)
 }
 
 type ForecastHTTPHandler struct {
@@ -44,9 +45,13 @@ func (h *ForecastHTTPHandler) Routes() []server.Route {
 	}
 }
 
-func (h *ForecastHTTPHandler) forecast(w http.ResponseWriter, r *http.Request) {
+func (h *ForecastHTTPHandler) forecast(
+	w http.ResponseWriter,
+	r *http.Request,
+) {
 	ctx := r.Context()
 	logger := corelogger.FromContext(ctx)
+
 	reply := response.NewHTTPResponseHandler(
 		logger,
 		w,
@@ -55,12 +60,11 @@ func (h *ForecastHTTPHandler) forecast(w http.ResponseWriter, r *http.Request) {
 	decoder := json.NewDecoder(
 		http.MaxBytesReader(w, r.Body, 4096),
 	)
+
 	decoder.DisallowUnknownFields()
 
-	var body ForecastSMARequestDTO
-	if err := decoder.Decode(
-		&body,
-	); err != nil {
+	var body ForecastRequestDTO
+	if err := decoder.Decode(&body); err != nil {
 		reply.ErrorResponse(
 			fmt.Errorf(
 				"%w: %v",
@@ -71,6 +75,7 @@ func (h *ForecastHTTPHandler) forecast(w http.ResponseWriter, r *http.Request) {
 		)
 		return
 	}
+
 	if err := decoder.Decode(
 		new(json.RawMessage),
 	); err != io.EOF {
@@ -80,6 +85,7 @@ func (h *ForecastHTTPHandler) forecast(w http.ResponseWriter, r *http.Request) {
 		)
 		return
 	}
+
 	if body.From.IsZero() ||
 		!body.From.Before(body.To) {
 		reply.ErrorResponse(
@@ -89,32 +95,34 @@ func (h *ForecastHTTPHandler) forecast(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	logger.Debug(
-		"calculate SMA forecast",
-		zap.Int64("exchange_id", body.ExchangeID),
-		zap.String("symbol", body.Symbol),
-		zap.String("interval", body.Interval),
-		zap.Uint32("window", body.Window),
-		zap.Uint32("horizon", body.Horizon),
-	)
-
-
-	prices, err := h.service.ForecastSMA(
-		ctx,
-		body.toServiceRequest(),
-	)
+	request, err := body.toServiceRequest()
 	if err != nil {
 		reply.ErrorResponse(
 			err,
-			"could not calculate SMA for the selected candles",
+			"invalid forecast settings",
+		)
+		return
+	}
+
+	logger.Debug(
+		"calculate forecast",
+		zap.Int64("exchange_id", body.ExchangeID),
+		zap.String("symbol", body.Symbol),
+		zap.String("interval", body.Interval),
+		zap.Uint32("horizon", body.Horizon),
+	)
+
+	result, err := h.service.Forecast(ctx, request)
+	if err != nil {
+		reply.ErrorResponse(
+			err,
+			"could not calculate forecast",
 		)
 		return
 	}
 
 	reply.JSONResponse(
-		ForecastSMAResponseDTO{
-			PredictedPrices: prices,
-		},
+		newForecastResponseDTO(result),
 		http.StatusOK,
 	)
 }

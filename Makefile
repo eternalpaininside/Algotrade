@@ -16,6 +16,7 @@ FRONT_HOST := 127.0.0.1
 .PHONY: algotrade-build-go algotrade-build-cpp
 .PHONY: algotrade-build
 .PHONY: algotrade-open-front algotrade-run
+.PHONY: run stop
 
 # Defines
 define algotrade_cleanup
@@ -95,16 +96,11 @@ algotrade-build-go:
 algotrade-build-cpp:
 	@cmake -S compute -B build/release/compute \
 		-DCMAKE_BUILD_TYPE=Release \
-		-DCMAKE_CXX_FLAGS_RELEASE="-O3 -DNDEBUG"; \
+		-DCMAKE_CXX_FLAGS_RELEASE="-O3 -DNDEBUG" && \
 	cmake --build build/release/compute \
 		--target grpc_server --parallel 2;
 
 algotrade-build: algotrade-build-go algotrade-build-cpp
-
-algotrade-open-front:
-	@./$(FRONT_DIR)/node_modules/.bin/vite $(FRONT_DIR) \
-		--host $(FRONT_HOST) --port $(FRONT_PORT) -- strictPort;
-
 
 algotrade-run:
 	@set -e; \
@@ -127,6 +123,18 @@ algotrade-run:
 	trap 'exit 143' TERM; \
 	./build/release/algotrade & \
 	go_pid=$$!; \
-	$(MAKE) algotrade-open-front & \
+	./$(FRONT_DIR)/node_modules/.bin/vite $(FRONT_DIR) \
+		--host $(FRONT_HOST) --port $(FRONT_PORT) --strictPort & \
 	front_pid=$$!; \
 	wait "$$go_pid";
+
+run:
+	@set -e; \
+	$(MAKE) env-up; \
+	$(MAKE) env-port-forward; \
+	$(MAKE) algotrade-run;
+
+stop:
+	@set -e; \
+	$(MAKE) env-port-close; \
+	$(MAKE) env-down;

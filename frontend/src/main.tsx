@@ -1,81 +1,110 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Login } from './Login';
+import { Registration } from './Registration';
+import { currentUser, logout, type User } from './users-api';
+import { Workspace } from './workspace/Workspace';
 import './styles.css';
 
-function Registration() {
-  const [pending, setPending] = useState(false);
+function App() {
+  const [screen, setScreen] = useState<'registration' | 'login'>(
+    'registration',
+  );
+  const [user, setUser] = useState<User | null>(null);
+  const [checking, setChecking] = useState(true);
+  const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState('');
-  const [registered, setRegistered] = useState(false);
 
-  async function register(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (pending) return;
-
-    const data = new FormData(event.currentTarget);
-    const name = String(data.get('name') ?? '').trim();
-    const email = String(data.get('email') ?? '').trim();
-    const pass = String(data.get('pass') ?? '');
-    if (!name) {
-      setError('Введите имя.');
-      return;
-    }
-    if (pass !== data.get('confirm')) {
-      setError('Пароли не совпадают.');
-      return;
-    }
-
-    setError('');
-    setPending(true);
-    try {
-      const response = await fetch('/api/v1/users', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, pass }),
+  useEffect(() => {
+    const controller = new AbortController();
+    currentUser(controller.signal)
+      .then(setUser)
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setError('Не удалось проверить сессию.');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setChecking(false);
       });
-      if (response.status === 201) {
-        setRegistered(true);
-      } else if (response.status === 409) {
-        setError('Пользователь с этим email уже зарегистрирован.');
-      } else if (response.status === 400 || response.status === 422) {
-        setError('Проверьте имя, email и длину пароля.');
-      } else {
-        setError('Сервер не смог создать аккаунт. Попробуйте ещё раз.');
-      }
+    return () => controller.abort();
+  }, []);
+
+  async function signOut() {
+    setLeaving(true);
+    setError('');
+    try {
+      await logout();
+      setUser(null);
+      setScreen('login');
     } catch {
-      setError('Не удалось связаться с сервером.');
+      setError('Не удалось выйти. Попробуйте ещё раз.');
     } finally {
-      setPending(false);
+      setLeaving(false);
     }
   }
 
-  return <>
-    <header><span className="mark" aria-hidden="true">◈</span> Algotrade</header>
-    <main>
-      <section className="intro" aria-labelledby="intro-title">
-        <h1 id="intro-title">От истории<br />к прогнозу</h1>
-        <p>Изучайте рыночные данные и проверяйте прогнозы на исторических свечах.</p>
-        <div className="market" aria-hidden="true">
-          {[32, 45, 28, 53, 41, 63, 54, 72, 58, 84, 70, 91, 77, 95, 85].map((height, index) =>
-            <span key={index} className={index % 4 === 2 ? 'down' : ''} style={{ height: height + '%' }} />
+  if (!checking && !user && screen === 'registration') {
+    return <Registration onSignIn={() => setScreen('login')} />;
+  }
+
+  if (!checking && user) {
+    return (
+        <Workspace
+            user={user}
+            onSignOut={signOut}
+            leaving={leaving}
+            error={error}
+        />
+    );
+  }
+
+  return (
+    <>
+      <header>
+        <span className="mark" aria-hidden="true">
+          ◈
+        </span>{' '}
+        Algotrade
+      </header>
+      <main className="auth-page">
+        <section className="panel" aria-labelledby="auth-title">
+          <h1 id="auth-title">{user ? 'Аккаунт' : 'Вход в Algotrade'}</h1>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
           )}
-        </div>
-      </section>
-      <section className="panel" aria-labelledby="registration-title">
-        <h2 id="registration-title">{registered ? 'Аккаунт создан' : 'Создать аккаунт'}</h2>
-        {registered ? <p role="status">Регистрация прошла успешно.</p> :
-          <form onSubmit={register}>
-            <label>Имя<input name="name" autoComplete="name" maxLength={50} required /></label>
-            <label>Email<input name="email" type="email" autoComplete="email" maxLength={254} required /></label>
-            <label>Пароль<input name="pass" type="password" autoComplete="new-password" minLength={15} maxLength={128} aria-describedby="password-hint" required /></label>
-            <small id="password-hint">От 15 до 128 символов</small>
-            <label>Повторите пароль<input name="confirm" type="password" autoComplete="new-password" required /></label>
-            {error && <p className="error" role="alert">{error}</p>}
-            <button disabled={pending}>{pending ? 'Создаём аккаунт…' : 'Зарегистрироваться'}</button>
-          </form>
-        }
-      </section>
-    </main>
-  </>;
+          {checking ? (
+            <p role="status">Проверяем сессию…</p>
+          ) : user ? (
+            <>
+              <p>
+                {user.name} · {user.email}
+              </p>
+              <button onClick={signOut} disabled={leaving}>
+                {leaving ? 'Выходим…' : 'Выйти'}
+              </button>
+            </>
+          ) : (
+            <>
+              <Login
+                onLogin={(account) => {
+                  setError('');
+                  setUser(account);
+                }}
+              />
+              <button
+                className="auth-link"
+                onClick={() => setScreen('registration')}
+              >
+                Создать аккаунт
+              </button>
+            </>
+          )}
+        </section>
+      </main>
+    </>
+  );
 }
 
-createRoot(document.getElementById('root')!).render(<Registration />);
+createRoot(document.getElementById('root')!).render(<App />);

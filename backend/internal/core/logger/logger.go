@@ -41,7 +41,7 @@ func NewLogger(
 
 	if err := os.MkdirAll(
 		config.Folder,
-		0o755,
+		0o753,
 	); err != nil {
 		return nil, fmt.Errorf(
 			"mkdir log: %w",
@@ -60,7 +60,7 @@ timestamp := time.Now().Format(
 	file, err := os.OpenFile(
 		logPath,
 		os.O_CREATE|os.O_APPEND|os.O_WRONLY,
-		0o0644,
+		0o0755,
 	)
 	if err != nil {
 		return nil, fmt.Errorf(
